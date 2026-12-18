@@ -38,6 +38,8 @@ const orderSchema = new mongoose.Schema(
       required: true,
     },
 
+    inventoryReserved: { type: Boolean, default: false },
+
     status: {
       type: String,
       enum: ["pending", "paid", "shipped", "delivered", "cancelled"],

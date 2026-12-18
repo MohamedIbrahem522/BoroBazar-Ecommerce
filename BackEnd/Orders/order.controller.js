@@ -1,3 +1,5 @@
+import mongoose from "mongoose";
+import CustomError from "../utils/customError.js";
 import Order from "./order.schema.js";
 import Product from "../Product/product.schema.js";
 import asyncHandler from "../utils/asyncHandler.js";
@@ -14,34 +16,36 @@ export const createOrder = asyncHandler(async (req, res) => {
     return res.status(400).json({ success: false, message: "An order needs at least one item" });
   }
 
-  let totalPrice = 0;
+  if (orderItems.length > 50) throw new CustomError("Too many order lines", 400);
+  const quantities = new Map();
+  for (const item of orderItems) {
+    if (!mongoose.isObjectIdOrHexString(item?.productId) || !Number.isSafeInteger(item.quantity) || item.quantity < 1 || item.quantity > 1000) {
+      throw new CustomError("Each order item needs a valid product ID and a positive integer quantity", 400);
+    }
+    const id = String(item.productId).toLowerCase();
+    const total = (quantities.get(id) || 0) + item.quantity;
+    if (total > 1000) throw new CustomError("Quantity per product cannot exceed 1000", 400);
+    quantities.set(id, total);
+  }
 
-  const items = await Promise.all(
-    orderItems.map(async (item) => {
-      const product = await Product.findById(item.productId);
-
+  // Keep reservation and creation atomic. MongoDB must be a replica set (or sharded).
+  const order = await mongoose.connection.transaction(async (session) => {
+    const items = [];
+    for (const [productId, quantity] of [...quantities].sort()) {
+      const product = await Product.findOneAndUpdate(
+        { _id: productId, stock: { $gte: quantity } },
+        { $inc: { stock: -quantity } },
+        { session, returnDocument: "after" }
+      );
       if (!product) {
-        throw new Error(`Product not found: ${item.productId}`);
+        if (!(await Product.exists({ _id: productId }).session(session))) throw new CustomError("Product not found", 404);
+        throw new CustomError("Insufficient stock", 409);
       }
-
-      totalPrice += product.price * item.quantity;
-
-      return {
-        productId: product._id,
-        name: product.name,
-        price: product.price,
-        quantity: item.quantity,
-        image: product.image.url || product.image,
-      };
-    })
-  );
-
-  const order = await Order.create({
-    user: req.user._id,
-    orderItems: items,
-    shippingAddress,
-    paymentMethod,
-    totalPrice,
+      items.push({ productId: product._id, name: product.name, price: product.price, quantity, image: product.image.url });
+    }
+    const totalPrice = items.reduce((total, item) => total + item.price * item.quantity, 0);
+    const [created] = await Order.create([{ user: req.user._id, orderItems: items, shippingAddress, paymentMethod, totalPrice, inventoryReserved: true }], { session });
+    return created;
   });
 
   res.status(201).json({
