@@ -10,6 +10,7 @@ import express from "express";
 import crypto from "node:crypto";
 import { store, createStore, withStore } from "./store.js";
 import { landingPage } from "../views/landing.js";
+import { OG_IMAGE, OG_IMAGE_TYPE } from "./og-image.js";
 import {
   verifyPassword,
   readCookie,
@@ -143,7 +144,20 @@ app.get("/assets/:file", (req, res) => {
 
 /* ------------------------------------------------------------------ pages --- */
 
-const page = (req, res) => res.status(200).type("html").send(landingPage("memory"));
+const requestOrigin = (req) => {
+  const host = String(req.get("host") || "").replace(/[^a-zA-Z0-9.:\-]/g, "");
+  const proto = String(req.get("x-forwarded-proto") || req.protocol || "https").replace(/[^a-z]/g, "");
+  return host ? `${proto === "http" ? "http" : "https"}://${host}` : "";
+};
+
+const page = (req, res) => res.status(200).type("html").send(landingPage("memory", requestOrigin(req)));
+
+// The link-preview image. LinkedIn and other crawlers need a real image URL.
+app.get("/og.jpg", (req, res) => {
+  res.set("Content-Type", OG_IMAGE_TYPE);
+  res.set("Cache-Control", "public, max-age=86400");
+  res.status(200).send(Buffer.from(OG_IMAGE, "base64"));
+});
 app.get("/", page);
 app.get(["/index", "/index.html"], page);
 

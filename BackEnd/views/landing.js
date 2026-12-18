@@ -6,7 +6,7 @@
  * It fetches the running service for everything it shows, so the catalogue, the
  * endpoint responses and the write path are the live API's, not hardcoded text.
  */
-export const landingPage = (mode = "mongo") => `<!doctype html>
+export const landingPage = (mode = "mongo", origin = "") => `<!doctype html>
 <html lang="ar" dir="rtl" data-mode="${mode}">
 <head>
 <meta charset="utf-8">
@@ -15,6 +15,18 @@ export const landingPage = (mode = "mongo") => `<!doctype html>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%233ddc97'/%3E%3Ctext x='32' y='46' font-family='Arial' font-size='34' font-weight='bold' text-anchor='middle' fill='%2304140d'%3EB%3C/text%3E%3C/svg%3E">
 <meta name="theme-color" content="#080c14">
 <meta name="description" content="BoroBazar API: an e-commerce backend on Node.js, Express and MongoDB. Try every demo route and watch the catalogue come back live.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="BoroBazar API">
+<meta property="og:title" content="BoroBazar API: every route live in the browser">
+<meta property="og:description" content="A working e-commerce API: accounts, categories, products, users, reviews and orders. Call any of the 39 routes from the page and see the real status, timing and JSON.">
+${origin ? `<meta property="og:url" content="${origin}/">
+<meta property="og:image" content="${origin}/og.jpg">
+<meta property="og:image:type" content="image/jpeg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="The BoroBazar API explorer page">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="${origin}/og.jpg">` : ""}
 <style>
 :root {
   color-scheme: dark;
