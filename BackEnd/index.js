@@ -8,7 +8,7 @@ import cookieParser from "cookie-parser";
 import connectDB from "./config/db.js";
 import categoryRoutes from "./Category/category.routes.js";
 import productRoutes from "./Product/product.routes.js";
-import authRoutes from "./auth/auth.routes.js";
+import authRoutes from "./Auth/auth.routes.js";
 import { userRouter } from "./User/user.routes.js";
 import { errorHandler, notFoundHandler } from "./middleware/errorHandler.js";
 import orderRoutes from "./Orders/order.routes.js";
