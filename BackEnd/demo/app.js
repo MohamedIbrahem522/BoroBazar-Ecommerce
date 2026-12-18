@@ -1,22 +1,41 @@
 /**
  * Express app for the hosted demo.
  *
- * It keeps the real API's routes and response shapes, but serves them from the
- * in-memory store in ./store.js instead of MongoDB. The Mongoose models in the
- * repository are untouched and are what the real API uses.
+ * It keeps the real API's routes, permissions and response shapes, but serves them
+ * from the in-memory store in ./store.js instead of MongoDB, and signs its own
+ * tokens with ./auth.js. The Mongoose models in the repository are untouched and
+ * are what the real API uses.
  */
 import express from "express";
+import crypto from "node:crypto";
 import { store } from "./store.js";
 import { landingPage } from "../views/landing.js";
+import {
+  verifyPassword,
+  issueTokens,
+  verifyToken,
+  protect,
+  admin,
+  user as userOnly,
+  cookieOptions,
+  ACCESS_TTL_SECONDS,
+  REFRESH_TTL_SECONDS,
+} from "./auth.js";
 
 const app = express();
 
-app.use(express.json({ limit: "100kb" }));
-app.use(express.urlencoded({ extended: true, limit: "100kb" }));
+app.use(express.json({ limit: "200kb" }));
+app.use(express.urlencoded({ extended: true, limit: "200kb" }));
 
-app.get("/index", (req, res) => {
-  res.status(200).type("html").send(landingPage("memory"));
-});
+const require_ = protect(store);
+const fail = (res, result) => res.status(result.error.status).json({ success: false, message: result.error.message });
+const code = () => String(crypto.randomInt(100000, 999999));
+
+/* ------------------------------------------------------------------ pages --- */
+
+const page = (req, res) => res.status(200).type("html").send(landingPage("memory"));
+app.get("/", page);
+app.get("/index", page);
 
 app.get("/health", (req, res) => {
   res.status(200).json({
@@ -29,18 +48,170 @@ app.get("/health", (req, res) => {
   });
 });
 
+/* ------------------------------------------------------------------- auth --- */
+
+const router = express.Router();
+
+router.post("/signup", (req, res) => {
+  const { name, email, password } = req.body || {};
+  const result = store.createUser({ name, email, password });
+  if (result.error) return fail(res, result);
+  const otp = code();
+  store.setOtp(email, otp, "verify-email");
+  res.status(201).json({
+    success: true,
+    message: "Account created. Verify the email to finish signing up.",
+    user: result.user,
+    demoOtp: otp,
+  });
+});
+
+router.post("/login", (req, res) => {
+  const { email, password } = req.body || {};
+  if (!email || !password) return res.status(400).json({ success: false, message: "Email and password are required" });
+  const found = store.findUserByEmail(email);
+  if (!found) return res.status(401).json({ success: false, message: "Invalid email or password" });
+  const raw = store.rawUser(found._id);
+  if (!verifyPassword(password, raw.password)) {
+    return res.status(401).json({ success: false, message: "Invalid email or password" });
+  }
+  const tokens = issueTokens(found);
+  res.cookie("accessToken", tokens.accessToken, cookieOptions(ACCESS_TTL_SECONDS));
+  res.cookie("refreshToken", tokens.refreshToken, cookieOptions(REFRESH_TTL_SECONDS));
+  res.status(200).json({ success: true, message: "Logged in successfully", user: found, ...tokens });
+});
+
+router.post("/refresh-token", (req, res) => {
+  const body = req.body || {};
+  const raw = String(body.refreshToken || req.headers.cookie || "");
+  const value = raw.includes("refreshToken=") ? decodeURIComponent(raw.split("refreshToken=")[1].split(";")[0]) : raw;
+  const claims = verifyToken(value);
+  if (!claims || claims.type !== "refresh") {
+    return res.status(401).json({ success: false, message: "Invalid refresh token" });
+  }
+  const found = store.findUserById(claims.id);
+  if (!found) return res.status(401).json({ success: false, message: "User not found" });
+  const tokens = issueTokens(found);
+  res.cookie("accessToken", tokens.accessToken, cookieOptions(ACCESS_TTL_SECONDS));
+  res.status(200).json({ success: true, message: "Token refreshed", ...tokens });
+});
+
+router.post("/forgot-password", (req, res) => {
+  const { email } = req.body || {};
+  const found = store.findUserByEmail(email);
+  if (!found) return res.status(404).json({ success: false, message: "User not found" });
+  const otp = code();
+  store.setOtp(email, otp, "reset-password");
+  res.status(200).json({ success: true, message: "A reset code was sent to the email address.", demoOtp: otp });
+});
+
+router.post("/verify-otp", (req, res) => {
+  const { email, otp } = req.body || {};
+  const saved = store.readOtp(email);
+  if (!saved) return res.status(400).json({ success: false, message: "No code was requested for this email" });
+  if (saved.expiresAt < Date.now()) return res.status(400).json({ success: false, message: "The code has expired" });
+  if (String(otp) !== saved.code) return res.status(400).json({ success: false, message: "Invalid code" });
+  res.status(200).json({ success: true, message: "Code verified", resetToken: saved.code });
+});
+
+router.post("/reset-password", (req, res) => {
+  const { email, otp, password } = req.body || {};
+  const saved = store.readOtp(email);
+  if (!saved || saved.purpose !== "reset-password") {
+    return res.status(400).json({ success: false, message: "No reset was requested for this email" });
+  }
+  if (String(otp) !== saved.code) return res.status(400).json({ success: false, message: "Invalid code" });
+  const found = store.findUserByEmail(email);
+  if (!found) return res.status(404).json({ success: false, message: "User not found" });
+  const result = store.setPassword(found._id, password);
+  if (result.error) return fail(res, result);
+  store.clearOtp(email);
+  res.status(200).json({ success: true, message: "Password updated. You can sign in now." });
+});
+
+router.post("/verify-email", (req, res) => {
+  const { email, otp } = req.body || {};
+  const saved = store.readOtp(email);
+  if (!saved || saved.purpose !== "verify-email") {
+    return res.status(400).json({ success: false, message: "No verification was requested for this email" });
+  }
+  if (String(otp) !== saved.code) return res.status(400).json({ success: false, message: "Invalid code" });
+  const result = store.markVerified(email);
+  if (result.error) return fail(res, result);
+  store.clearOtp(email);
+  res.status(200).json({ success: true, message: "Email verified", user: result.user });
+});
+
+router.post("/google", (req, res) => {
+  const body = req.body || {};
+  const email = String(body.email || "google.user@example.com").toLowerCase();
+  const name = String(body.name || "Google User");
+  let found = store.findUserByEmail(email);
+  if (!found) {
+    const created = store.createUser({ name, email, password: crypto.randomUUID(), role: "user" });
+    if (created.error) return fail(res, created);
+    found = store.markVerified(email).user;
+  }
+  const tokens = issueTokens(found);
+  res.cookie("accessToken", tokens.accessToken, cookieOptions(ACCESS_TTL_SECONDS));
+  res.status(200).json({
+    success: true,
+    simulated: true,
+    message: "Google sign-in is simulated here: no Google token is checked, the account is made from the email you send.",
+    user: found,
+    ...tokens,
+  });
+});
+
+router.post("/logout", require_, (req, res) => {
+  res.clearCookie("accessToken");
+  res.clearCookie("refreshToken");
+  res.status(200).json({ success: true, message: "Logged out" });
+});
+
+router.get("/profile", require_, (req, res) => {
+  res.status(200).json({ success: true, user: req.user });
+});
+
+router.put("/change-password", require_, (req, res) => {
+  const { currentPassword, newPassword } = req.body || {};
+  const raw = store.rawUser(req.user._id);
+  if (!verifyPassword(currentPassword, raw.password)) {
+    return res.status(400).json({ success: false, message: "Current password is incorrect" });
+  }
+  const result = store.setPassword(req.user._id, newPassword);
+  if (result.error) return fail(res, result);
+  res.status(200).json({ success: true, message: "Password changed successfully" });
+});
+
+app.use("/api/auth", router);
+
+/* ------------------------------------------------------------- categories --- */
+
 app.get("/api/categories", (req, res) => {
   const data = store.listCategories();
   res.status(200).json({ success: true, results: data.length, data });
 });
 
 app.post("/api/categories", (req, res) => {
-  const result = store.createCategory({ name: req.body?.name });
-  if (result.error) {
-    return res.status(result.error.status).json({ success: false, message: result.error.message });
-  }
-  res.status(201).json({ success: true, data: result.category });
+  const result = store.createCategory(req.body || {});
+  if (result.error) return fail(res, result);
+  res.status(201).json({ success: true, message: "Category created successfully", data: result.category });
 });
+
+app.patch("/api/categories/:categoryId", (req, res) => {
+  const result = store.updateCategory(req.params.categoryId, req.body || {});
+  if (result.error) return fail(res, result);
+  res.status(200).json({ success: true, message: "Category updated successfully", data: result.category });
+});
+
+app.delete("/api/categories/:categoryId", (req, res) => {
+  const result = store.deleteCategory(req.params.categoryId);
+  if (result.error) return fail(res, result);
+  res.status(200).json({ success: true, message: "Category deleted successfully", data: { _id: result.deleted } });
+});
+
+/* --------------------------------------------------------------- products --- */
 
 app.get("/api/products", (req, res) => {
   const data = store.listProducts({ categoryId: req.query.categoryId });
@@ -49,25 +220,167 @@ app.get("/api/products", (req, res) => {
 
 app.get("/api/products/:productId", (req, res) => {
   const product = store.getProduct(req.params.productId);
-  if (!product) {
-    return res.status(404).json({ success: false, message: "Product not found!" });
-  }
+  if (!product) return res.status(404).json({ success: false, message: "Product not found!" });
   res.status(200).json({ success: true, data: product });
 });
 
 app.post("/api/products", (req, res) => {
   const result = store.createProduct(req.body || {});
-  if (result.error) {
-    return res.status(result.error.status).json({ success: false, message: result.error.message });
-  }
-  res.status(201).json({ success: true, data: result.product });
+  if (result.error) return fail(res, result);
+  res.status(201).json({ success: true, message: "Product created successfully", data: result.product });
 });
 
-app.use((req, res) => {
-  res.status(404).json({
-    success: false,
-    message: `Route ${req.method} ${req.path} is not part of the demo. The real API adds auth, reviews, orders and uploads.`,
+app.patch("/api/products/:productId", (req, res) => {
+  const result = store.updateProduct(req.params.productId, req.body || {});
+  if (result.error) return fail(res, result);
+  res.status(200).json({ success: true, message: "Product updated successfully", data: result.product });
+});
+
+app.delete("/api/products/:productId", (req, res) => {
+  const result = store.deleteProduct(req.params.productId);
+  if (result.error) return fail(res, result);
+  res.status(200).json({ success: true, message: "Product deleted successfully", data: { _id: result.deleted } });
+});
+
+/* ------------------------------------------------------------------ users --- */
+
+app.get("/api/users", require_, admin, (req, res) => {
+  const data = store.listUsers();
+  res.status(200).json({ success: true, results: data.length, data });
+});
+
+app.get("/api/users/:id", require_, (req, res) => {
+  if (req.user.role !== "admin" && req.user._id !== req.params.id) {
+    return res.status(403).json({ success: false, message: "Not authorized" });
+  }
+  const found = store.findUserById(req.params.id);
+  if (!found) return res.status(404).json({ success: false, message: "User not found" });
+  res.status(200).json({ success: true, data: found });
+});
+
+app.post("/api/users", require_, admin, (req, res) => {
+  const result = store.createUser(req.body || {});
+  if (result.error) return fail(res, result);
+  res.status(201).json({ success: true, message: "User created successfully", data: result.user });
+});
+
+app.put("/api/users/myprofile/:id", require_, userOnly, (req, res) => {
+  if (req.user._id !== req.params.id) {
+    return res.status(403).json({ success: false, message: "Not authorized" });
+  }
+  const result = store.updateUser(req.params.id, req.body || {});
+  if (result.error) return fail(res, result);
+  res.status(200).json({ success: true, message: "User updated successfully", data: result.user });
+});
+
+app.put("/api/users/update-user/:id", require_, admin, (req, res) => {
+  const result = store.updateUser(req.params.id, req.body || {});
+  if (result.error) return fail(res, result);
+  res.status(200).json({ success: true, message: "User updated successfully", data: result.user });
+});
+
+app.put("/api/users/password/:id", require_, userOnly, (req, res) => {
+  if (req.user._id !== req.params.id) {
+    return res.status(403).json({ success: false, message: "Not authorized" });
+  }
+  const result = store.setPassword(req.params.id, (req.body || {}).password);
+  if (result.error) return fail(res, result);
+  res.status(200).json({ success: true, message: "Password updated successfully" });
+});
+
+app.delete("/api/users/:id", require_, admin, (req, res) => {
+  const result = store.deleteUser(req.params.id);
+  if (result.error) return fail(res, result);
+  res.status(200).json({ success: true, message: "User deleted successfully", data: { _id: result.deleted } });
+});
+
+/* ---------------------------------------------------------------- reviews --- */
+
+app.get("/api/reviews", (req, res) => {
+  const data = store.listReviews({ productId: req.query.productId });
+  res.status(200).json({ success: true, results: data.length, data });
+});
+
+app.post("/api/reviews", (req, res) => {
+  const result = store.createReview(req.body || {});
+  if (result.error) return fail(res, result);
+  res.status(201).json({ success: true, message: "Review created successfully", data: result.review });
+});
+
+app.patch("/api/reviews/:reviewId", (req, res) => {
+  const result = store.updateReview(req.params.reviewId, req.body || {});
+  if (result.error) return fail(res, result);
+  res.status(200).json({ success: true, message: "Review updated successfully", data: result.review });
+});
+
+app.delete("/api/reviews/:reviewId", (req, res) => {
+  const result = store.deleteReview(req.params.reviewId);
+  if (result.error) return fail(res, result);
+  res.status(200).json({ success: true, message: "Review deleted successfully", data: { _id: result.deleted } });
+});
+
+/* ----------------------------------------------------------------- orders --- */
+
+app.get("/api/orders/all", require_, admin, (req, res) => {
+  const data = store.listOrders();
+  res.status(200).json({ success: true, message: "Orders fetched successfully", results: data.length, data });
+});
+
+app.get("/api/orders/user/:userId", require_, admin, (req, res) => {
+  const data = store.listOrdersByUser(req.params.userId);
+  res.status(200).json({ success: true, message: "User orders fetched successfully", results: data.length, data });
+});
+
+app.put("/api/orders/:id/status", require_, admin, (req, res) => {
+  const result = store.updateOrderStatus(req.params.id, (req.body || {}).status);
+  if (result.error) return fail(res, result);
+  res.status(200).json({ success: true, message: "Order status updated", data: result.order });
+});
+
+app.post("/api/orders", require_, (req, res) => {
+  const result = store.createOrder(req.body || {}, req.user);
+  if (result.error) return fail(res, result);
+  res.status(201).json({ success: true, message: "Order created successfully", data: result.order });
+});
+
+app.get("/api/orders", require_, (req, res) => {
+  const data = store.listOrdersByUser(req.user._id);
+  res.status(200).json({ success: true, message: "My orders fetched successfully", results: data.length, data });
+});
+
+app.get("/api/orders/:id", require_, (req, res) => {
+  const order = store.getOrder(req.params.id);
+  if (!order) return res.status(404).json({ success: false, message: "Order not found" });
+  if (req.user.role !== "admin" && order.userId !== req.user._id) {
+    return res.status(403).json({ success: false, message: "Not authorized to view this order" });
+  }
+  res.status(200).json({ success: true, message: "Order fetched successfully", data: order });
+});
+
+/* ---------------------------------------------------------------- uploads --- */
+
+/**
+ * The real API takes a multipart image on POST/PATCH /api/categories and
+ * /api/products, pushes it to Cloudinary and stores { url, id }. A serverless
+ * in-memory demo has no multipart parser and no bucket, so this route accepts
+ * JSON and returns the same { url, id } shape. The landing page labels it as
+ * simulated.
+ */
+app.post("/api/uploads", (req, res) => {
+  const body = req.body || {};
+  const upload = store.createUpload(body.filename, body.dataUrl);
+  res.status(201).json({
+    success: true,
+    simulated: true,
+    message: "Uploads are simulated in this demo: nothing is stored and no Cloudinary account is used.",
+    data: upload,
   });
+});
+
+/* ------------------------------------------------------------- fallbacks --- */
+
+app.use((req, res) => {
+  res.status(404).json({ success: false, message: `Route ${req.method} ${req.path} is not part of this API.` });
 });
 
 app.use((err, req, res, next) => {
