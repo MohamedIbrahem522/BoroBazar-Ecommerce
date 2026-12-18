@@ -1,6 +1,8 @@
 # BoroBazar - E-Commerce API
 
-The backend for an e-commerce platform: Node.js, Express and MongoDB (Mongoose). There is no front-end in this repo, so nothing here can be shown as a website; it needs a MongoDB instance and an HTTP client (or a Swagger/Postman collection) to use.
+The backend for an e-commerce platform: Node.js, Express and MongoDB (Mongoose). There is no shop front-end in this repo; the only thing to open in a browser is the API's own landing page. The full API needs a MongoDB instance and an HTTP client to use.
+
+**Hosted demo:** https://borobazar-api.vercel.app/index.html - a landing page that lists the read-only endpoints, running a sample catalogue from an in-memory store (five categories, twelve products). It resets when the instance restarts. The code in this repo is the MongoDB version, not that demo.
 
 I built the category module and worked across the rest of the API.
 
@@ -30,6 +32,6 @@ The server refuses to start without `JWT_SECRET` and `JWT_REFRESH_SECRET`, and i
 ## Notes
 
 - Import paths were written for a case-insensitive filesystem; I fixed the ones that broke on Linux (`auth/` -> `Auth/`, `hello.services.js` -> `hello.service.js`) so the server starts on any machine.
-- The repo is not deployed anywhere public.
+- This repo is not deployed as-is. The hosted demo is a separate in-memory build of the same routes, so anything written there is lost on restart.
 
 Author: Mohamed Ibrahem - [LinkedIn](https://linkedin.com/in/mohamed-ibrahem-eg) · [GitHub](https://github.com/MohamedIbrahem522) · [Portfolio](https://my-portfolio-gamma-five-35.vercel.app/)
