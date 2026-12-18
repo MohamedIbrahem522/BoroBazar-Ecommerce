@@ -3,5 +3,12 @@
   "main": "worker.mjs",
   "compatibility_date": "2026-09-01",
   "compatibility_flags": ["nodejs_compat"],
-  "vars": { "NODE_ENV": "production" }
+  "vars": { "NODE_ENV": "production", "BORO_DEMO_SECRET": "borobazar-demo-hs256-signing-key" },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "borobazar-demo",
+      "database_id": "482b47cd-c059-44ef-9907-c4fb24c9deb8"
+    }
+  ]
 }

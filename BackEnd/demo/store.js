@@ -48,14 +48,16 @@ const seedProducts = [
   ["Water Bottle", "Sports", 150, "750ml insulated stainless steel bottle, keeps drinks cold for 24 hours.", 40],
 ];
 
-export function createStore() {
-const categories = [];
-const products = [];
-const users = [];
-const reviews = [];
-const orders = [];
-const otpCodes = new Map();
+export function createStore(saved) {
+const categories = saved ? saved.categories : [];
+const products = saved ? saved.products : [];
+const users = saved ? saved.users : [];
+const reviews = saved ? saved.reviews : [];
+const orders = saved ? saved.orders : [];
+const otpCodes = new Map(saved ? saved.otpCodes : []);
+const seededAt = saved ? saved.seededAt : now();
 
+if (!saved) {
 for (const entry of seedCategories) {
   categories.push({
     _id: newId(),
@@ -175,6 +177,7 @@ orders.push(
     updatedAt: now(),
   }
 );
+}
 
 /* ------------------------------------------------------------ projections -- */
 
@@ -209,7 +212,16 @@ const publicOrder = (o) => {
 /* ------------------------------------------------------------------- store -- */
 
 return {
-  seededAt: now(),
+  seededAt,
+  snapshot: () => ({
+    categories,
+    products,
+    users,
+    reviews,
+    orders,
+    otpCodes: [...otpCodes],
+    seededAt,
+  }),
   counts: () => ({
     categories: categories.length,
     products: products.length,

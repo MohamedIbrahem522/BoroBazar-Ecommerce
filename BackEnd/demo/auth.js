@@ -10,7 +10,8 @@
 import crypto from "node:crypto";
 
 let secret;
-const signingKey = () => secret ??= crypto.randomBytes(32);
+// A fixed demo key, so a token issued by one instance still verifies on the next.
+const signingKey = () => secret ??= Buffer.from(globalThis.__BORO_SECRET || "borobazar-demo-hs256-signing-key");
 const ACCESS_TTL = 60 * 60; // 1 hour
 const REFRESH_TTL = 60 * 60 * 24 * 7;
 

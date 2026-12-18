@@ -28,29 +28,68 @@ const app = express();
 app.use(express.json({ limit: "20kb" }));
 app.use(express.urlencoded({ extended: true, limit: "20kb" }));
 
-// A browser gets its own disposable workspace; demo accounts cannot see another
-// visitor's records. Expire inactive workspaces and bound memory per instance.
-const sessions = new Map();
-const sessionAge = 15 * 60 * 1000;
-app.use((req, res, next) => {
+// A browser gets its own disposable workspace, stored in D1 so it survives the
+// runtime handing the next request to a fresh instance. Without that, a demo
+// flow such as "sign up, then verify the email" would land on a store that never
+// saw the sign-up.
+const TABLE = "demo_workspaces";
+const WRITE_METHODS = ["POST", "PUT", "PATCH", "DELETE"];
+const database = () => globalThis.__BORO_ENV?.DB || null;
+
+const loadWorkspace = async (db, key) => {
+  if (!db || !key) return null;
+  try {
+    const row = await db.prepare(`SELECT data FROM ${TABLE} WHERE id = ?`).bind(key).first();
+    return row && row.data ? JSON.parse(row.data) : null;
+  } catch (error) {
+    console.error("[demo] workspace load failed:", error.message);
+    return null;
+  }
+};
+
+const saveWorkspace = async (db, key, snapshot) => {
+  const time = Date.now();
+  try {
+    await db
+      .prepare(`INSERT INTO ${TABLE} (id, data, updated_at) VALUES (?, ?, ?) ON CONFLICT(id) DO UPDATE SET data = excluded.data, updated_at = excluded.updated_at`)
+      .bind(key, JSON.stringify(snapshot), time)
+      .run();
+    if (Math.random() < 0.1) {
+      await db.prepare(`DELETE FROM ${TABLE} WHERE updated_at < ?`).bind(time - 60 * 60 * 1000).run();
+    }
+  } catch (error) {
+    console.error("[demo] workspace save failed:", error.message);
+  }
+};
+
+app.use(async (req, res, next) => {
   if (req.path !== "/health" && !req.path.startsWith("/api/")) return next();
-  if (!["GET", "HEAD", "OPTIONS"].includes(req.method) && req.get("sec-fetch-site") === "cross-site") {
+  const writes = WRITE_METHODS.includes(req.method);
+  if (writes && req.get("sec-fetch-site") === "cross-site") {
     return res.status(403).json({ success: false, message: "Cross-site writes are not allowed" });
   }
-  const time = Date.now();
-  const key = readCookie(req, "boroSandbox");
-  let workspace = sessions.get(key);
-  if (!workspace || time - workspace.usedAt > sessionAge) {
-    for (const [id, value] of sessions) if (time - value.usedAt > sessionAge) sessions.delete(id);
-    if (sessions.size >= 48) sessions.delete(sessions.keys().next().value);
-    const id = crypto.randomBytes(24).toString("base64url");
-    workspace = { store: createStore(), usedAt: time };
-    sessions.set(id, workspace);
-    res.cookie("boroSandbox", id, { httpOnly: true, sameSite: "lax", path: "/", secure: process.env.NODE_ENV === "production", maxAge: 60 * 60 * 1000 });
+  const db = database();
+  let key = readCookie(req, "boroSandbox");
+  let saved = await loadWorkspace(db, key);
+  if (!saved) {
+    key = crypto.randomBytes(24).toString("base64url");
+    res.cookie("boroSandbox", key, { httpOnly: true, sameSite: "lax", path: "/", secure: process.env.NODE_ENV === "production", maxAge: 60 * 60 * 1000 });
   }
-  workspace.usedAt = time;
+  const workspace = createStore(saved);
   res.set("Cache-Control", "no-store");
-  return withStore(workspace.store, next);
+  if (db && writes) {
+    // Persist before the response goes out, so the next request, which may land
+    // on another instance, reads what this one changed.
+    const sendJson = res.json.bind(res);
+    let stored = false;
+    res.json = (body) => {
+      if (stored) return sendJson(body);
+      stored = true;
+      saveWorkspace(db, key, workspace.snapshot()).then(() => sendJson(body), () => sendJson(body));
+      return res;
+    };
+  }
+  return withStore(workspace, next);
 });
 
 const require_ = protect(store);
