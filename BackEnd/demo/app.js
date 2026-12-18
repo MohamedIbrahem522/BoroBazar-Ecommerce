@@ -7,7 +7,7 @@
  */
 import express from "express";
 import { store } from "./store.js";
-import { landingPage, landingCss } from "../views/landing.js";
+import { landingPage } from "../views/landing.js";
 
 const app = express();
 
@@ -16,10 +16,6 @@ app.use(express.urlencoded({ extended: true, limit: "100kb" }));
 
 app.get("/index", (req, res) => {
   res.status(200).type("html").send(landingPage("memory"));
-});
-
-app.get("/assets/landing.css", (req, res) => {
-  res.type("text/css").send(landingCss);
 });
 
 app.get("/health", (req, res) => {
