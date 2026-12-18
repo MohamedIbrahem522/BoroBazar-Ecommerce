@@ -1,41 +1,63 @@
-# BoroBazar - E-Commerce API
+# BoroBazar E-commerce API
 
 ![tests](https://github.com/MohamedIbrahem522/BoroBazar-Ecommerce/actions/workflows/tests.yml/badge.svg)
 
-The backend for an e-commerce platform: Node.js, Express and MongoDB (Mongoose). There is no shop front-end in this repo; the only thing to open in a browser is the API's own landing page. The full API needs a MongoDB instance and an HTTP client to use.
+A Node.js and Express backend for an e-commerce catalogue, customer accounts, reviews and orders. MongoDB is the persistent data store. This repo is backend-only; its browser page is an API explorer, not a shop.
 
-![The hosted API landing page](docs/preview.png) There is no shop front-end in this repo; the only thing to open in a browser is the API's own landing page. The full API needs a MongoDB instance and an HTTP client to use.
+![API landing page](docs/preview.png)
 
-**Hosted demo:** https://borobazar-api.vercel.app/index.html - a landing page that lists the read-only endpoints, running a sample catalogue from an in-memory store (five categories, twelve products). It resets when the instance restarts. The code in this repo is the MongoDB version, not that demo.
+## Two ways to run it
 
-I built the category module and worked across the rest of the API.
+- **MongoDB API**: start it locally with the instructions below. The OpenAPI contract is at `GET /docs` (YAML), with [the source file](BackEnd/openapi.yaml) in this repo.
+- **In-memory demo**: run `node demo/server.js` from `BackEnd` after installing dependencies, then open `http://localhost:4000/`. This uses sample data and does not connect to MongoDB, Google, email or Cloudinary. Use synthetic data only. Changes disappear when the process restarts. The hosted demo at `https://borobazar-api.vercel.app/index.html` may still serve an older deployment.
 
-## Endpoints
+## Run the MongoDB API
 
-- `GET /` - health banner: `{"success": true, "message": "Boro Bazar API Running"}`.
-- `/api/auth` - signup, login, refresh token, forgot password, verify OTP, reset password, verify email, Google sign-in, logout, profile, change password.
-- `/api/categories` - list, create, update, delete (protected routes need a JWT).
-- `/api/products`, `/api/users`, `/api/reviews`, `/api/orders` - product, user, review and order routes.
-- Middleware: helmet, CORS, rate limiting, mongo-sanitize, JWT auth, central error handler.
-- Uploads go to Cloudinary; email goes through SendGrid, SMTP or the console depending on `EMAIL_PROVIDER`.
-
-## Run it locally
+Use Node.js 22 and a reachable MongoDB server. In `BackEnd`:
 
 ```bash
-npm install
-# .env
-#   MONGO_URI=mongodb://localhost:27017/boro_bazar
-#   JWT_SECRET=<any long string>
-#   JWT_REFRESH_SECRET=<another long string>
-#   EMAIL_PROVIDER=console
+npm ci
+cp .env.example .env
+# Edit .env: set MONGO_URI, a unique JWT_SECRET and JWT_REFRESH_SECRET,
+# and use EMAIL_PROVIDER=console for local runs without SMTP.
 npm start
 ```
 
-The server refuses to start without `JWT_SECRET` and `JWT_REFRESH_SECRET`, and it needs a reachable MongoDB - there is no in-memory fallback.
+`GET http://localhost:5000/health` returns `200` when MongoDB is ready. Cloudinary is needed for the real category and product image uploads; Google sign-in needs a Google client configured. Console email mode does not deliver mail.
 
-## Notes
+Run `npm test` from `BackEnd` for integration tests using disposable MongoDB. No SMTP service or production database is needed.
 
-- Import paths were written for a case-insensitive filesystem; I fixed the ones that broke on Linux (`auth/` -> `Auth/`, `hello.services.js` -> `hello.service.js`) so the server starts on any machine.
-- This repo is not deployed as-is. The hosted demo is a separate in-memory build of the same routes, so anything written there is lost on restart.
+## Authentication
+
+Register with `POST /api/auth/signup`, then verify the email with the code from email using `POST /api/auth/verify-email` when email is configured. `POST /api/auth/login` takes `email` and `password`. The MongoDB API sets `accessToken` and `refreshToken` as HttpOnly cookies. Keep cookies on your HTTP client, call `POST /api/auth/refresh-token` when the access token expires, and use `POST /api/auth/logout` to clear the session. Admin-only methods require an admin account. The demo uses separate fixtures and behavior.
+
+### Example 1: Sign in and read a protected profile
+
+Use a disposable local account. Keep the cookie jar private and remove it when you're done.
+
+```bash
+BASE=http://localhost:5000
+JAR=$(mktemp)
+curl -fsS -c "$JAR" -H 'Content-Type: application/json' \
+  -d '{"email":"buyer@example.com","password":"local-test-password"}' \
+  "$BASE/api/auth/login"
+curl -fsS -b "$JAR" "$BASE/api/auth/profile"
+```
+
+The profile returns `200` with `{ "success": true, "message": "Success", "data": { "email": "buyer@example.com", ... } }`. Without a session it returns `401`.
+
+### Example 2: Create an order using the same session
+
+Find a product ID via `GET /api/products`. Use an ID from this database and a disposable buyer account; the example creates an order but does not charge a card.
+
+```bash
+PRODUCT_ID=replace_with_an_existing_product_id
+curl -fsS -b "$JAR" -H 'Content-Type: application/json' \
+  -d "{\"orderItems\":[{\"productId\":\"$PRODUCT_ID\",\"quantity\":2}],\"shippingAddress\":{\"city\":\"Cairo\",\"street\":\"Example address\"},\"paymentMethod\":\"cash\"}" \
+  "$BASE/api/orders"
+rm -f "$JAR"
+```
+
+The server returns `201` with `data.orderId`, `data.status` and `data.totalPrice`. The total uses the database price rather than a price supplied by the client.
 
 Author: Mohamed Ibrahem - [LinkedIn](https://linkedin.com/in/mohamed-ibrahem-eg) · [GitHub](https://github.com/MohamedIbrahem522) · [Portfolio](https://my-portfolio-gamma-five-35.vercel.app/)
