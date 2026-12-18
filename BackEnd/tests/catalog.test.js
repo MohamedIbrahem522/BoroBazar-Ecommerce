@@ -79,3 +79,15 @@ it("serves the OpenAPI spec at /docs", async () => {
   expect(res.headers["content-type"]).toMatch(/application\/yaml/);
   expect(res.text).toContain("openapi: 3.0.3");
 });
+
+it("searches literally and paginates consistently by price", async () => {
+  const category = await makeCategory();
+  await makeProduct(category._id, { name: "Alpha [case]", price: 100 });
+  await makeProduct(category._id, { name: "Beta [case]", price: 200 });
+  await makeProduct(category._id, { name: "Other", price: 1 });
+  const res = await api().get("/api/products").query({ search: "[CASE]", sort: "price-desc", limit: 1, page: 2 });
+  expect(res.status).toBe(200);
+  expect(res.body.pagination).toEqual({ page: 2, limit: 1, total: 2, pages: 2 });
+  expect(res.body.data.map(p => p.name)).toEqual(["Alpha [case]"]);
+  expect((await api().get("/api/products?limit=101")).status).toBe(400);
+});

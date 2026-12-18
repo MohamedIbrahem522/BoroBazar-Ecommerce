@@ -73,3 +73,23 @@ describe("reading orders", () => {
     expect(asUser.status).toBe(403);
   });
 });
+
+it("decrements stock and refuses a purchase above what's left", async () => {
+  const { product, buyer } = await fixture();
+  expect((await buyer.agent.post("/api/orders").send(orderBody(product._id, 23))).status).toBe(201);
+  expect((await buyer.agent.post("/api/orders").send(orderBody(product._id, 3))).status).toBe(409);
+  const current = await api().get(`/api/products/${product._id}`);
+  expect(current.body.data.stock).toBe(2);
+  expect(await Order.countDocuments()).toBe(1);
+});
+
+it("rolls back all reservations if one line cannot be filled", async () => {
+  const { product, buyer, category } = await fixture();
+  const other = await makeProduct(category._id, { name: "Out of stock", stock: 0 });
+  const body = orderBody(product._id, 1);
+  body.orderItems.push({ productId: other._id, quantity: 1 });
+  expect((await buyer.agent.post("/api/orders").send(body)).status).toBe(409);
+  const current = await api().get(`/api/products/${product._id}`);
+  expect(current.body.data.stock).toBe(25);
+  expect(await Order.countDocuments()).toBe(0);
+});

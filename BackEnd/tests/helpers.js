@@ -1,4 +1,4 @@
-import { MongoMemoryServer } from "mongodb-memory-server";
+import { MongoMemoryReplSet } from "mongodb-memory-server";
 import mongoose from "mongoose";
 import request from "supertest";
 import app from "../app.js";
@@ -11,7 +11,7 @@ let memoryServer = null;
 export const api = () => request(app);
 
 export async function startDb() {
-  memoryServer = await MongoMemoryServer.create();
+  memoryServer = await MongoMemoryReplSet.create({ replSet: { count: 1 } });
   await mongoose.connect(memoryServer.getUri("boro_bazar_test"));
 }
 
@@ -61,5 +61,6 @@ export async function makeProduct(categoryId, overrides = {}) {
     price: overrides.price === undefined ? 1200 : overrides.price,
     image: { url: "https://placehold.co/600x400?text=" + encodeURIComponent(name), id: "img-" + name },
     categoryId,
+    stock: overrides.stock ?? 25,
   });
 }
