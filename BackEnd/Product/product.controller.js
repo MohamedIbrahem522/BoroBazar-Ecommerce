@@ -14,7 +14,7 @@ export const createProduct = asyncHandler(async (req, res, next) => {
     return next(new CustomError("Product image is required!", 400));
   }
 
-  const { name, description, price, categoryId } = req.body;
+  const { name, description, price, categoryId, stock } = req.body;
 
   if (!name || !description || !price || !categoryId) {
     return next(new CustomError("Please provide all required fields (name, description, price, categoryId)", 400));
@@ -24,12 +24,14 @@ export const createProduct = asyncHandler(async (req, res, next) => {
     return next(new CustomError("Invalid category ID", 400));
   }
 
+  if (!validStock(stock)) return next(new CustomError("Stock must be a nonnegative integer", 400));
   const result = await uploadToCloudinary(req.file.buffer, `${process.env.FOLDER_CLOUD_NAME}/Product`);
 
   const product = await Product.create({
     name,
     description,
     price,
+    stock: stock === undefined ? 0 : Number(stock),
     categoryId,
     slug: slugify(name, { lower: true }),
     image: {
@@ -47,19 +49,42 @@ export const createProduct = asyncHandler(async (req, res, next) => {
 ////////////////////////////
 // Get Products
 ////////////////////////////
-export const getProducts = asyncHandler(async (req, res) => {
-  const filter = {};
-  if (req.query.categoryId) {
-    filter.categoryId = req.query.categoryId;
+const validStock = (stock) => stock === undefined || (
+  (typeof stock === "number" || (typeof stock === "string" && /^\d+$/.test(stock))) &&
+  Number.isSafeInteger(Number(stock)) && Number(stock) >= 0
+);
+
+const sorts = new Map([
+  ["newest", { createdAt: -1, _id: -1 }],
+  ["price-asc", { price: 1, _id: 1 }],
+  ["price-desc", { price: -1, _id: 1 }],
+]);
+
+export const getProducts = asyncHandler(async (req, res, next) => {
+  const { categoryId, search, sort = "newest", page = "1", limit = "20" } = req.query;
+  const integer = (v, max) => typeof v === "string" && /^\d+$/.test(v) && Number(v) >= 1 && Number(v) <= max;
+  if (!integer(page, 10000) || !integer(limit, 100) || !sorts.has(sort)) {
+    return next(new CustomError("Invalid page, limit or sort", 400));
   }
-
-  const products = await Product.find(filter).populate("categoryId", "name slug image");
-
-  res.status(200).json({
-    success: true,
-    results: products.length,
-    data: products,
-  });
+  const filter = {};
+  if (categoryId !== undefined) {
+    if (typeof categoryId !== "string" || !mongoose.isObjectIdOrHexString(categoryId)) return next(new CustomError("Invalid category ID", 400));
+    filter.categoryId = categoryId;
+  }
+  if (search !== undefined) {
+    if (typeof search !== "string" || search.length > 80) return next(new CustomError("Search must be at most 80 characters", 400));
+    const q = search.trim();
+    if (q) {
+      const literal = q.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+      filter.$or = ["name", "description"].map(k => ({ [k]: { $regex: literal, $options: "i" } }));
+    }
+  }
+  const current = Number(page), size = Number(limit);
+  const [products, total] = await Promise.all([
+    Product.find(filter).sort(sorts.get(sort)).skip((current - 1) * size).limit(size).populate("categoryId", "name slug image"),
+    Product.countDocuments(filter),
+  ]);
+  res.json({ success: true, results: products.length, pagination: { page: current, limit: size, total, pages: Math.ceil(total / size) }, data: products });
 });
 
 ////////////////////////////
@@ -96,14 +121,16 @@ export const updateProduct = asyncHandler(async (req, res, next) => {
     return next(new CustomError("Product not found!", 404));
   }
 
-  const { name, description, price, categoryId } = req.body;
+  const { name, description, price, categoryId, stock } = req.body;
 
   if (name) {
     product.name = name;
     product.slug = slugify(name, { lower: true });
   }
   if (description) product.description = description;
-  if (price) product.price = price;
+  if (price !== undefined) product.price = price;
+  if (!validStock(stock)) return next(new CustomError("Stock must be a nonnegative integer", 400));
+  if (stock !== undefined) product.stock = Number(stock);
   if (categoryId) {
       if (!mongoose.Types.ObjectId.isValid(categoryId)) {
         return next(new CustomError("Invalid category ID", 400));

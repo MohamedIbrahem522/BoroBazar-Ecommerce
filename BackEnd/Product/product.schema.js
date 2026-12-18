@@ -19,6 +19,7 @@ const productSchema = new Schema(
       type: Number,
       required: true,
     },
+    stock: { type: Number, default: 0, min: 0, validate: Number.isSafeInteger },
     image: {
       url: { type: String, required: true },
       id: { type: String, required: true },
