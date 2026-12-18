@@ -33,7 +33,6 @@ const registerSchema = Joi.object({
 const loginSchema = Joi.object({
   email: Joi.string().email().required(),
   password: Joi.string().required(),
-  name: Joi.string().min(2).max(50).required(),
 });
 
 export const register = async ({ name, email, password }) => {
@@ -65,8 +64,8 @@ export const register = async ({ name, email, password }) => {
   return { ...sanitizeUser(user), ...tokens };
 };
 
-export const login = async ({ email, password, name }) => {
-  const { error, value } = loginSchema.validate({ email, password, name });
+export const login = async ({ email, password }) => {
+  const { error, value } = loginSchema.validate({ email, password });
   if (error) throw new ValidationError(error.details[0].message);
 
   const normalizedEmail = value.email.toLowerCase();
@@ -75,9 +74,6 @@ export const login = async ({ email, password, name }) => {
   if (!user || user.authProvider === "google")
     throw new AuthenticationError("Invalid email or password");
   if (!user.password) throw new AuthenticationError("Invalid email or password");
-
-  if (user.name !== name)
-    throw new AuthenticationError("Invalid email or password");
 
   const isValid = await user.comparePassword(password);
   if (!isValid) throw new AuthenticationError("Invalid email or password");
