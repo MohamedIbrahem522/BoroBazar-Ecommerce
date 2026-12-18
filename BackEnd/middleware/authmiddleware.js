@@ -1,4 +1,4 @@
-import { verifyToken } from "../auth/tokens.js";
+import { verifyToken } from "../Auth/tokens.js";
 import User from "../User/user.schema.js";
 
 export const protect = async (req, res, next) => {
