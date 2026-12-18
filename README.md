@@ -23,7 +23,7 @@ The API listens on `http://localhost:5000`. Compose keeps the local database in 
 
 ### Without Docker
 
-Use Node.js 22 and a reachable MongoDB server. In `BackEnd`:
+Use Node.js 22 and a reachable MongoDB replica set (or sharded cluster). In `BackEnd`:
 
 ```bash
 npm ci
@@ -36,6 +36,14 @@ npm start
 `GET http://localhost:5000/health` returns `200` when MongoDB is ready. Cloudinary is needed for the real category and product image uploads; Google sign-in needs a Google client configured. Console email mode does not deliver mail.
 
 Run `npm test` from `BackEnd` for integration tests using disposable MongoDB. No SMTP service or production database is needed.
+
+## Catalogue and stock
+
+`GET /api/products` accepts `categoryId`, `search`, `sort`, `page` and `limit`. Search is a case-insensitive literal match on name or description; sort accepts `newest`, `price-asc` or `price-desc`. The response includes the current page and the total number of matching products.
+
+Orders reserve stock and create the order in one MongoDB transaction. If any item is unavailable, the whole order is rejected. Existing products without a stock count must be assigned stock before they can be ordered. The Compose setup initializes a replica set so this works locally too.
+
+An admin can move a pending order to paid, shipped or cancelled. Paid orders can ship or be cancelled; shipped orders can be delivered. Delivered and cancelled orders are final. Cancelling an order with reserved stock restores it once. Customers can review products in their own delivered orders, once per product. Review edits require the author; authors and admins can remove a review.
 
 ## Authentication
 
