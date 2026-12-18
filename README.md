@@ -13,6 +13,16 @@ A Node.js and Express backend for an e-commerce catalogue, customer accounts, re
 
 ## Run the MongoDB API
 
+For a self-contained local sandbox with sample products and a disposable buyer account, run this from `BackEnd`:
+
+```bash
+docker compose up --build
+```
+
+The API listens on `http://localhost:5000`. Compose keeps the local database in a named volume and does not publish its port. The seed can run again without duplicating records or overwriting changes. The sample buyer credentials are the ones in Example 1; use them only on this localhost stack.
+
+### Without Docker
+
 Use Node.js 22 and a reachable MongoDB server. In `BackEnd`:
 
 ```bash
