@@ -1,4 +1,4 @@
-import Services from "./hello.services.js";
+import Services from "./hello.service.js";
 
 export default class Controller {
     constructor() {
