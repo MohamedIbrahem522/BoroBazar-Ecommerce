@@ -1,0 +1,7 @@
+{
+  "name": "borobazar-api-demo",
+  "main": "worker.mjs",
+  "compatibility_date": "2026-09-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "vars": { "NODE_ENV": "production" }
+}
