@@ -2,6 +2,8 @@
 
 The backend for an e-commerce platform: Node.js, Express and MongoDB (Mongoose). There is no shop front-end in this repo; the only thing to open in a browser is the API's own landing page. The full API needs a MongoDB instance and an HTTP client to use.
 
+![The hosted API landing page](docs/preview.png) There is no shop front-end in this repo; the only thing to open in a browser is the API's own landing page. The full API needs a MongoDB instance and an HTTP client to use.
+
 **Hosted demo:** https://borobazar-api.vercel.app/index.html - a landing page that lists the read-only endpoints, running a sample catalogue from an in-memory store (five categories, twelve products). It resets when the instance restarts. The code in this repo is the MongoDB version, not that demo.
 
 I built the category module and worked across the rest of the API.
