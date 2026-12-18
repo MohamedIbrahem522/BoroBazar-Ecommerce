@@ -235,46 +235,33 @@ export const getOrdersByUserId = asyncHandler(async (req, res) => {
 
 // Update Order Status
 // PUT /api/orders/:id/status
+const ORDER_TRANSITIONS = new Map([
+  ["pending", new Set(["paid", "shipped", "cancelled"])],
+  ["paid", new Set(["shipped", "cancelled"])],
+  ["shipped", new Set(["delivered"])],
+  ["delivered", new Set()],
+  ["cancelled", new Set()],
+]);
+
 export const updateOrderStatus = asyncHandler(async (req, res) => {
   const { id } = req.params;
   const { status } = req.body;
-
-  const allowedStatuses = [
-    "pending",
-    "processing",
-    "shipped",
-    "delivered",
-    "cancelled",
-  ];
-
-  if (!allowedStatuses.includes(status)) {
-    return res.status(400).json({
-      statusCode: 400,
-      success: false,
-      message: "Invalid status value",
-    });
+  if (!mongoose.isObjectIdOrHexString(id) || !ORDER_TRANSITIONS.has(status)) {
+    throw new CustomError("Invalid order ID or status", 400);
   }
-
-  const order = await Order.findById(id);
-
-  if (!order) {
-    return res.status(404).json({
-      statusCode: 404,
-      success: false,
-      message: "Order not found",
-    });
-  }
-
-  order.status = status;
-  await order.save();
-
-  res.status(200).json({
-    statusCode: 200,
-    success: true,
-    message: "Order status updated successfully",
-    data: {
-      orderId: order._id,
-      status: order.status,
-    },
+  const order = await mongoose.connection.transaction(async session => {
+    const found = await Order.findById(id).session(session);
+    if (!found) throw new CustomError("Order not found", 404);
+    if (found.status === status) return found;
+    if (!ORDER_TRANSITIONS.get(found.status)?.has(status)) throw new CustomError("Order status transition is not allowed", 409);
+    if (status === "cancelled" && found.inventoryReserved) {
+      for (const item of found.orderItems) {
+        await Product.updateOne({ _id: item.productId }, { $inc: { stock: item.quantity } }, { session });
+      }
+      found.inventoryReserved = false;
+    }
+    found.status = status;
+    return found.save({ session });
   });
+  res.json({ statusCode: 200, success: true, message: "Order status updated successfully", data: { orderId: order._id, status: order.status } });
 });
