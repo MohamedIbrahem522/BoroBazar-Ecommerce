@@ -72,3 +72,10 @@ describe("unknown routes", () => {
     expect(res.body.success).toBe(false);
   });
 });
+
+it("serves the OpenAPI spec at /docs", async () => {
+  const res = await api().get("/docs");
+  expect(res.status).toBe(200);
+  expect(res.headers["content-type"]).toMatch(/application\/yaml/);
+  expect(res.text).toContain("openapi: 3.0.3");
+});
