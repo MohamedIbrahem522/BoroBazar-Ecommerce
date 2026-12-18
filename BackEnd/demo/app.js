@@ -76,6 +76,9 @@ app.use(async (req, res, next) => {
     res.cookie("boroSandbox", key, { httpOnly: true, sameSite: "lax", path: "/", secure: process.env.NODE_ENV === "production", maxAge: 60 * 60 * 1000 });
   }
   const workspace = createStore(saved);
+  // A brand new workspace is saved straight away: otherwise every read would
+  // mint another one and two reads on the same page could disagree.
+  if (!saved && db) await saveWorkspace(db, key, workspace.snapshot());
   res.set("Cache-Control", "no-store");
   if (db && writes) {
     // Persist before the response goes out, so the next request, which may land
@@ -95,6 +98,48 @@ app.use(async (req, res, next) => {
 const require_ = protect(store);
 const fail = (res, result) => res.status(result.error.status).json({ success: false, message: result.error.message });
 const code = () => String(crypto.randomInt(100000, 999999));
+
+/* ----------------------------------------------------------------- assets --- */
+
+/**
+ * Product and category images for the demo. They are generated SVGs served from
+ * this Worker, so the explorer shows real pictures without depending on an
+ * outside image host.
+ */
+const svgImage = (name) => {
+  let h = 0;
+  for (let i = 0; i < name.length; i++) h = (h * 31 + name.charCodeAt(i)) % 360;
+  const hue = h;
+  const hue2 = (h + 38) % 360;
+  const label = String(name).slice(0, 40);
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 400" width="600" height="400" role="img" aria-label="${label}">
+  <defs>
+    <linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="hsl(${hue} 46% 34%)"/>
+      <stop offset="1" stop-color="hsl(${hue2} 42% 16%)"/>
+    </linearGradient>
+  </defs>
+  <rect width="600" height="400" fill="url(#g)"/>
+  <g fill="none" stroke="rgba(255,255,255,0.16)" stroke-width="2">
+    <circle cx="300" cy="200" r="120"/>
+    <circle cx="300" cy="200" r="78"/>
+    <path d="M60 330 L200 190 L330 320 L450 210 L540 300"/>
+  </g>
+  <g fill="rgba(255,255,255,0.10)">
+    <rect x="60" y="60" width="150" height="96" rx="14"/>
+    <rect x="410" y="86" width="120" height="120" rx="60"/>
+  </g>
+</svg>`;
+};
+
+app.get("/assets/:file", (req, res) => {
+  const file = String(req.params.file || "");
+  const match = /^([a-z0-9-]{1,80})\.svg$/.exec(file);
+  if (!match) return res.status(404).type("text/plain").send("Not found");
+  res.set("Content-Type", "image/svg+xml; charset=utf-8");
+  res.set("Cache-Control", "public, max-age=86400");
+  res.status(200).send(svgImage(match[1].replace(/-/g, " ")));
+});
 
 /* ------------------------------------------------------------------ pages --- */
 

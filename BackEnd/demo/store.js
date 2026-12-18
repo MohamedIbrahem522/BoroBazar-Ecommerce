@@ -19,7 +19,7 @@ const state = new AsyncLocalStorage();
 const slugify = (value) =>
   String(value).toLowerCase().trim().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
 
-const placeholder = (text) => `https://placehold.co/600x400?text=${encodeURIComponent(text)}`;
+const placeholder = (text) => `/assets/${slugify(text)}.svg`;
 const now = () => new Date().toISOString();
 const fail = (status, message) => ({ error: { status, message } });
 

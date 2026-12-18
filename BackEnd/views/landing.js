@@ -108,9 +108,15 @@ h2 { font-size: 19px; margin: 0 0 6px; letter-spacing: -0.2px; }
 .card:hover { border-color: var(--line2); }
 .card.new { border-color: var(--acc); box-shadow: 0 0 0 3px rgba(61,220,151,0.16); }
 .thumb {
-  height: 84px; display: grid; place-items: center; font-size: 26px; font-weight: 800;
-  color: rgba(255,255,255,0.92); letter-spacing: 1px;
+  height: 84px; position: relative; overflow: hidden;
   background: linear-gradient(135deg, hsl(var(--h) 55% 32%), hsl(var(--h) 48% 18%));
+}
+.thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.thumb.noimg::after {
+  content: ""; position: absolute; inset: 0;
+  background:
+    radial-gradient(circle at 30% 35%, rgba(255,255,255,0.14) 0 18%, transparent 19%),
+    radial-gradient(circle at 72% 62%, rgba(255,255,255,0.10) 0 26%, transparent 27%);
 }
 .card .body { padding: 11px 13px 13px; display: flex; flex-direction: column; gap: 6px; }
 .card .cat { font-size: 11px; color: var(--ink3); direction: ltr; text-align: start; }
@@ -580,8 +586,14 @@ footer { margin-top: 54px; padding-top: 18px; border-top: 1px solid var(--line);
       var p = S.prods[i], cat = catOf(p);
       var card = h("article", "card");
       if (S.fresh.prod === p._id) card.className += " new";
-      var th = h("div", "thumb", initial(p.name));
+      var th = h("div", "thumb");
       th.style.setProperty("--h", String(hue(cat.name || p.name || "")));
+      var img = document.createElement("img");
+      img.loading = "lazy";
+      img.alt = p.name || "";
+      img.src = (p.image && p.image.url) || ("/assets/" + hue(cat.name || p.name || "") + ".svg");
+      img.onerror = function () { this.parentNode.classList.add("noimg"); this.remove(); };
+      th.appendChild(img);
       card.appendChild(th);
       var body = h("div", "body");
       body.appendChild(h("span", "cat", cat.name));
