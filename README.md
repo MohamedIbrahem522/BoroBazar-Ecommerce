@@ -1,5 +1,7 @@
 # BoroBazar - E-Commerce API
 
+![tests](https://github.com/MohamedIbrahem522/BoroBazar-Ecommerce/actions/workflows/tests.yml/badge.svg)
+
 The backend for an e-commerce platform: Node.js, Express and MongoDB (Mongoose). There is no shop front-end in this repo; the only thing to open in a browser is the API's own landing page. The full API needs a MongoDB instance and an HTTP client to use.
 
 ![The hosted API landing page](docs/preview.png) There is no shop front-end in this repo; the only thing to open in a browser is the API's own landing page. The full API needs a MongoDB instance and an HTTP client to use.
