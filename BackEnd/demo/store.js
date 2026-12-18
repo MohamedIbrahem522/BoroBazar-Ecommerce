@@ -30,18 +30,18 @@ const seedCategories = [
 ];
 
 const seedProducts = [
-  ["Wireless Headphones", "Electronics", 1200, "Over-ear Bluetooth headphones with active noise cancelling and 30 hours of playback."],
-  ["Mechanical Keyboard", "Electronics", 950, "Tenkeyless mechanical keyboard with hot-swappable switches and white backlight."],
-  ["27-inch Monitor", "Electronics", 4300, "IPS 1440p monitor, 75Hz, with HDMI and DisplayPort inputs."],
-  ["Cotton Overshirt", "Fashion", 480, "Relaxed-fit cotton overshirt with two chest pockets."],
-  ["Canvas Sneakers", "Fashion", 620, "Low-top canvas sneakers with a rubber sole."],
-  ["Ceramic Mug Set", "Home & Kitchen", 210, "Set of four 350ml stoneware mugs, dishwasher safe."],
-  ["Chef Knife", "Home & Kitchen", 390, "20cm stainless steel chef knife with a full-tang handle."],
-  ["Non-stick Frying Pan", "Home & Kitchen", 340, "28cm aluminium frying pan with a non-stick coating."],
-  ["Daily Moisturiser", "Beauty", 180, "Lightweight face moisturiser with SPF 15, 50ml."],
-  ["Yoga Mat", "Sports", 260, "6mm non-slip exercise mat with a carry strap."],
-  ["Adjustable Dumbbell", "Sports", 890, "20kg adjustable dumbbell with a quick-lock collar."],
-  ["Water Bottle", "Sports", 150, "750ml insulated stainless steel bottle, keeps drinks cold for 24 hours."],
+  ["Wireless Headphones", "Electronics", 1200, "Over-ear Bluetooth headphones with active noise cancelling and 30 hours of playback.", 14],
+  ["Mechanical Keyboard", "Electronics", 950, "Tenkeyless mechanical keyboard with hot-swappable switches and white backlight.", 7],
+  ["27-inch Monitor", "Electronics", 4300, "IPS 1440p monitor, 75Hz, with HDMI and DisplayPort inputs.", 3],
+  ["Cotton Overshirt", "Fashion", 480, "Relaxed-fit cotton overshirt with two chest pockets.", 9],
+  ["Canvas Sneakers", "Fashion", 620, "Low-top canvas sneakers with a rubber sole.", 22],
+  ["Ceramic Mug Set", "Home & Kitchen", 210, "Set of four 350ml stoneware mugs, dishwasher safe.", 31],
+  ["Chef Knife", "Home & Kitchen", 390, "20cm stainless steel chef knife with a full-tang handle.", 6],
+  ["Non-stick Frying Pan", "Home & Kitchen", 340, "28cm aluminium frying pan with a non-stick coating.", 12],
+  ["Daily Moisturiser", "Beauty", 180, "Lightweight face moisturiser with SPF 15, 50ml.", 18],
+  ["Yoga Mat", "Sports", 260, "6mm non-slip exercise mat with a carry strap.", 25],
+  ["Adjustable Dumbbell", "Sports", 890, "20kg adjustable dumbbell with a quick-lock collar.", 4],
+  ["Water Bottle", "Sports", 150, "750ml insulated stainless steel bottle, keeps drinks cold for 24 hours.", 40],
 ];
 
 const now = () => new Date().toISOString();
@@ -60,7 +60,7 @@ for (const entry of seedCategories) {
   });
 }
 
-for (const [name, categoryName, price, description] of seedProducts) {
+for (const [name, categoryName, price, description, stock] of seedProducts) {
   const category = categories.find((c) => c.name === categoryName);
   products.push({
     _id: newId(),
@@ -68,6 +68,7 @@ for (const [name, categoryName, price, description] of seedProducts) {
     slug: slugify(name),
     description,
     price,
+    stock,
     image: { url: placeholder(name), id: `demo-${slugify(name)}` },
     categoryId: category._id,
     createdAt: now(),
@@ -121,7 +122,7 @@ export const store = {
     return product ? publicProduct(product) : null;
   },
 
-  createProduct: ({ name, description, price, categoryId }) => {
+  createProduct: ({ name, description, price, categoryId, stock }) => {
     if (!name || !description || price === undefined || !categoryId) {
       return { error: { status: 400, message: "Please provide all required fields (name, description, price, categoryId)" } };
     }
@@ -133,6 +134,7 @@ export const store = {
       slug: slugify(name),
       description: String(description),
       price: Number(price),
+      stock: stock === undefined || stock === null || stock === "" ? 25 : Number(stock),
       image: { url: placeholder(name), id: `demo-${slugify(name)}` },
       categoryId: category._id,
       createdAt: now(),
