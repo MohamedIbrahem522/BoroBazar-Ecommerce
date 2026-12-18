@@ -253,7 +253,7 @@ footer { margin-top: 54px; padding-top: 18px; border-top: 1px solid var(--line);
 
   <section id="sec-session">
     <h2 data-i18n="sessionTitle">الجلسة</h2>
-    <p class="sub" data-i18n="sessionSub">اضغط «جرّب» على تسجيل الدخول وهتتسجل تلقائيًا، وبعدها المسارات المحمية بتشوف التوكن. أو سجّل بحسابك من الفورم اللي تحت.</p>
+    <p class="sub" data-i18n="sessionSub">اضغط «جرّب» على تسجيل الدخول وهتتسجل تلقائيًا، وبعدها المسارات المحمية بتشوف التوكن. استخدم بيانات وهمية بس، ومتكتبش بريدك أو باسورد حقيقي.</p>
     <div class="session" id="session"></div>
   </section>
 
@@ -318,12 +318,12 @@ footer { margin-top: 54px; padding-top: 18px; border-top: 1px solid var(--line);
       cats: "قسم", prods: "منتج", users: "مستخدم", reviews: "تقييم", orders: "طلب",
       noteBold: "نسخة تجريبية مستضافة.",
       noteMongoBold: "نسخة تجريبية.",
-      note: " الخدمة دي بتشغّل نفس مسارات الـ API كلها في الذاكرة: تسجيل دخول وتوكن JWT حقيقي، أقسام ومنتجات، مستخدمين، تقييمات وطلبات، مع بيانات جاهزة. أي حاجة بتضيفها بتفضل طول عمر النسخة وبترجع لأصلها مع أول إعادة تشغيل. الـ API اللي في الريبو بيشغّل نفس المسارات على MongoDB، بتوكن JWT، تسجيل دخول بجوجل، تأكيد OTP على الإيميل، رفع صور على Cloudinary، تقييمات وطلبات.",
+      note: " الخدمة دي بتشغّل نفس مسارات الـ API كلها في الذاكرة: تسجيل دخول وتوكن JWT حقيقي، أقسام ومنتجات، مستخدمين، تقييمات وطلبات، مع بيانات جاهزة. أي تعديل بيبقى في مساحتك التجريبية وبيختفي بعد الخمول أو إعادة التشغيل. أكواد الإيميل وتسجيل جوجل ورفع الصور محاكاة. الـ API اللي في الريبو بيشغّل نفس المسارات على MongoDB، بتوكن JWT، تسجيل دخول بجوجل، تأكيد OTP على الإيميل، رفع صور على Cloudinary، تقييمات وطلبات.",
       noteMongo: " الخدمة دي شغالة بقاعدة MongoDB خاصة بيها ومزروعة ببيانات تجريبية، فأي حاجة بتضيفها بتعتبر قابلة للفقدان. الـ API اللي في الريبو بيستخدم نفس الموديلات مع تسجيل دخول JWT وجوجل وتأكيد OTP ورفع صور وتقييمات وطلبات.",
       dataTitle: "البيانات الحيّة",
       dataSub: "الأقسام والمنتجات دي جاية من الخدمة نفسها وقت فتح الصفحة، مش مكتوبة في الصفحة.",
       sessionTitle: "الجلسة",
-      sessionSub: "اضغط «جرّب» على تسجيل الدخول وهتتسجل تلقائيًا، وبعدها المسارات المحمية بتشوف التوكن. أو سجّل بحسابك من الفورم اللي تحت.",
+      sessionSub: "اضغط «جرّب» على تسجيل الدخول وهتتسجل تلقائيًا، وبعدها المسارات المحمية بتشوف التوكن. استخدم بيانات وهمية بس، ومتكتبش بريدك أو باسورد حقيقي.",
       explorerTitle: "كل المسارات",
       explorerSub: "دوس «جرّب» وهيبعت طلب حقيقي ويعرض الرد: كود الحالة، الوقت، والـ JSON. المسارات اللي بتحتاج body فيه زرار «الطلب» تعدّل منه.",
       writeTitle: "اكتب، وشوفه بيتضاف",
@@ -353,12 +353,12 @@ footer { margin-top: 54px; padding-top: 18px; border-top: 1px solid var(--line);
       cats: "categories", prods: "products", users: "users", reviews: "reviews", orders: "orders",
       noteBold: "Hosted demo.",
       noteMongoBold: "Demo instance.",
-      note: " This service runs the full API surface in memory: sign-up and login with real JWTs, categories and products, users, reviews and orders, all seeded with sample data. What you add lives as long as the instance and resets on restart. The API in the repository runs the same routes against MongoDB, with JWT, Google sign-in, OTP email verification, Cloudinary uploads, reviews and orders.",
+      note: " This service runs the full API surface in memory: sign-up and login with real JWTs, categories and products, users, reviews and orders, all seeded with sample data. Your changes stay in your temporary sandbox and can reset on inactivity or restart. Email codes, Google sign-in and uploads are simulated. The API in the repository runs the same routes against MongoDB, with JWT, Google sign-in, OTP email verification, Cloudinary uploads, reviews and orders.",
       noteMongo: " This service runs its own MongoDB seeded with sample data, so treat everything you add as disposable. The API in the repository uses the same models with JWT and Google auth, OTP verification, uploads, reviews and orders.",
       dataTitle: "Live data",
       dataSub: "These categories and products come from the service when the page loads. Nothing here is hardcoded.",
       sessionTitle: "Session",
-      sessionSub: "Press Try on login and you are signed in automatically, so the protected routes get a token. Or sign in with your own details in the form below.",
+      sessionSub: "Press Try on login and you are signed in automatically, so the protected routes get a token. Use only sample details. Do not enter your real email or password.",
       explorerTitle: "Every route",
       explorerSub: "Try sends a real request and shows the response: status code, timing and JSON. Routes that take a body have a Request button to edit it.",
       writeTitle: "Write, then watch it appear",
@@ -398,14 +398,14 @@ footer { margin-top: 54px; padding-top: 18px; border-top: 1px solid var(--line);
   function pretty(text) { try { return JSON.stringify(JSON.parse(text), null, 2); } catch (e) { return text; } }
 
   var ROUTES = [
-    { m: "POST", p: "/api/auth/signup", g: "auth", d: ["حساب جديد وبيرجّع كود تأكيد الإيميل", "Creates an account and returns an email verification code"], body: { name: "Test User", email: "test@example.com", password: "Passw0rd!" } },
-    { m: "POST", p: "/api/auth/login", g: "auth", d: ["تسجيل دخول بيرجّع توكن JWT", "Signs in and returns a JWT access token"], body: { email: "admin@borobazar.dev", password: "Admin123!" } },
+    { m: "POST", p: "/api/auth/signup", g: "auth", sim: true, d: ["حساب جديد وبيرجّع كود تأكيد الإيميل", "Creates a sample account and returns a simulated email code"], body: { name: "Test User", email: "test@example.com", password: "Passw0rd!" } },
+    { m: "POST", p: "/api/auth/login", g: "auth", d: ["تسجيل دخول بيرجّع توكن JWT", "Signs in and returns a JWT access token"], body: { email: "admin@borobazar.example", password: "Admin123!" } },
     { m: "POST", p: "/api/auth/refresh-token", g: "auth", d: ["توكن وصول جديد من الـ refresh token", "Issues a new access token from the refresh token"], body: { refreshToken: "" } },
-    { m: "POST", p: "/api/auth/forgot-password", g: "auth", d: ["بيبعت كود إعادة تعيين الباسورد", "Sends a password reset code"], body: { email: "sara@example.com" } },
+    { m: "POST", p: "/api/auth/forgot-password", g: "auth", sim: true, d: ["بيرجّع كود إعادة تعيين الباسورد", "Returns a simulated password reset code, without sending email"], body: { email: "sara@example.com" } },
     { m: "POST", p: "/api/auth/verify-otp", g: "auth", d: ["بيتأكد من كود إعادة التعيين", "Checks the reset code"], body: { email: "sara@example.com", otp: "" } },
     { m: "POST", p: "/api/auth/reset-password", g: "auth", d: ["بيغيّر الباسورد بالكود", "Sets a new password with the code"], body: { email: "sara@example.com", otp: "", password: "Newpass1!" } },
     { m: "POST", p: "/api/auth/verify-email", g: "auth", d: ["تأكيد الإيميل بالكود اللي رجع من التسجيل", "Verifies the email with the code from signup"], body: { email: "test@example.com", otp: "" } },
-    { m: "POST", p: "/api/auth/google", g: "auth", sim: true, d: ["دخول بجوجل (محاكاة: من غير توكن جوجل)", "Google sign-in (simulated: no Google token is checked)"], body: { email: "google.user@example.com", name: "Google User" } },
+    { m: "POST", p: "/api/auth/google", g: "auth", sim: true, d: ["دخول بجوجل (محاكاة: من غير توكن جوجل)", "Google sign-in (simulated: no Google token is checked)"], body: {} },
     { m: "POST", p: "/api/auth/logout", g: "auth", auth: true, d: ["خروج ومسح الكوكيز", "Logs out and clears the cookies"] },
     { m: "GET", p: "/api/auth/profile", g: "auth", auth: true, d: ["بيانات المستخدم من التوكن", "The signed-in user, read from the token"] },
     { m: "PUT", p: "/api/auth/change-password", g: "auth", auth: true, d: ["تغيير الباسورد وانت مسجل", "Changes the password while signed in"], body: { currentPassword: "Admin123!", newPassword: "Admin1234!" } },
@@ -615,11 +615,11 @@ footer { margin-top: 54px; padding-top: 18px; border-top: 1px solid var(--line);
       var a = h("button", "btn ghost", t("quickAdmin"));
       var u = h("button", "btn ghost", t("quickUser"));
       a.type = "button"; u.type = "button";
-      a.onclick = function () { quickLogin("admin@borobazar.dev", "Admin123!"); };
+      a.onclick = function () { quickLogin("admin@borobazar.example", "Admin123!"); };
       u.onclick = function () { quickLogin("sara@example.com", "User1234!"); };
       box.appendChild(a);
       box.appendChild(u);
-      box.appendChild(h("span", "hint", "admin@borobazar.dev / Admin123!"));
+      box.appendChild(h("span", "hint", "admin@borobazar.example / Admin123!"));
       return;
     }
     var label = h("span", null, t("signedAs") + " ");
@@ -721,7 +721,11 @@ footer { margin-top: 54px; padding-top: 18px; border-top: 1px solid var(--line);
     call(path, opts).then(function (r) {
       showResult(resBox, r, req);
       var parsed = parseOrNull(r.text);
-      if (parsed && (parsed.accessToken || parsed.user)) applyAuth(parsed);
+      if (r.ok && parsed && parsed.accessToken) applyAuth(parsed);
+      if (r.ok && route.p === "/api/auth/logout") {
+        S.token = ""; S.refresh = ""; S.me = null; S.users = null; S.orders = null;
+        renderSession();
+      }
       if (route.m !== "GET" && r.ok) loadAll();
     }).catch(function () {
       resBox.textContent = "";
@@ -906,7 +910,7 @@ footer { margin-top: 54px; padding-top: 18px; border-top: 1px solid var(--line);
 
   setTab("cat");
   setLang("ar");
-  loadAll();
+  call("/health").then(loadAll, loadAll);
 })();
 </script>
 </body>
