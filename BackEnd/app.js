@@ -1,3 +1,4 @@
+import { fileURLToPath } from "node:url";
 import "dotenv/config";
 import express from "express";
 import mongoose from "mongoose";
@@ -56,6 +57,11 @@ app.use("/api", limiter);
 
 app.get("/", (req, res) => {
   res.type("html").send(landingPage("mongo"));
+});
+
+const specPath = fileURLToPath(new URL("./openapi.yaml", import.meta.url));
+app.get(["/docs", "/openapi.yaml"], (_req, res) => {
+  res.type("application/yaml").sendFile(specPath);
 });
 
 app.get("/health", async (req, res) => {
