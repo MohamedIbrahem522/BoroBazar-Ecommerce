@@ -10,6 +10,10 @@ import asyncHandler from "../utils/asyncHandler.js";
 export const createOrder = asyncHandler(async (req, res) => {
   const { orderItems, shippingAddress, paymentMethod } = req.body;
 
+  if (!Array.isArray(orderItems) || orderItems.length === 0) {
+    return res.status(400).json({ success: false, message: "An order needs at least one item" });
+  }
+
   let totalPrice = 0;
 
   const items = await Promise.all(
