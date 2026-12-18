@@ -1,0 +1,27 @@
+# Local portfolio sandbox. This deliberately never publishes the MongoDB port.
+services:
+  mongo:
+    image: mongo:7.0
+    command: ["mongod", "--replSet", "rs0", "--bind_ip_all"]
+    volumes:
+      - mongo-data:/data/db
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "try { if (!db.hello().setName) rs.initiate({_id:'rs0',members:[{_id:0,host:'mongo:27017'}]}); quit(db.hello().isWritablePrimary ? 0 : 1); } catch (_) { quit(1); }"]
+      interval: 3s
+      timeout: 5s
+      retries: 30
+  api:
+    build: .
+    ports:
+      - "127.0.0.1:5000:5000"
+    depends_on:
+      mongo:
+        condition: service_healthy
+    environment:
+      NODE_ENV: development
+      EMAIL_PROVIDER: console
+      MONGO_URI: mongodb://mongo:27017/boro_bazar_local_demo?replicaSet=rs0
+      LOCAL_SEED: "1"
+    command: ["sh", "./scripts/local-start.sh"]
+volumes:
+  mongo-data:
