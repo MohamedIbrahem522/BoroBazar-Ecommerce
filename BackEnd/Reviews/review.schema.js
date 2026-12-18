@@ -7,11 +7,13 @@ const reviewSchema = new Schema(
       required: true,
       min: 1,
       max: 5,
+      validate: Number.isInteger,
     },
     comment: {
       type: String,
       required: true,
     },
+    verifiedPurchase: { type: Boolean, default: false },
     reviewer: {
       type: mongoose.Schema.Types.ObjectId,
       ref: "User",
@@ -25,6 +27,9 @@ const reviewSchema = new Schema(
   },
   { timestamps: true }
 );
+
+// Keep older reviews readable while enforcing one new review per buyer and product.
+reviewSchema.index({ reviewer: 1, productId: 1 }, { unique: true, partialFilterExpression: { verifiedPurchase: true } });
 
 const Review = mongoose.models.Review || model("Review", reviewSchema);
 
