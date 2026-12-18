@@ -12,8 +12,8 @@ import { randomBytes } from "node:crypto";
 import { hashPassword } from "./auth.js";
 
 const newId = () => randomBytes(12).toString("hex");
-const demoAdminHash = hashPassword("Admin123!");
-const demoBuyerHash = hashPassword("User1234!");
+let demoAdminHash;
+let demoBuyerHash;
 const state = new AsyncLocalStorage();
 
 const slugify = (value) =>
@@ -87,7 +87,7 @@ users.push({
   _id: newId(),
   name: "Demo Admin",
   email: "admin@borobazar.example",
-  password: demoAdminHash,
+  password: demoAdminHash ??= hashPassword("Admin123!"),
   role: "admin",
   phone: "+201000000001",
   verified: true,
@@ -99,7 +99,7 @@ users.push({
   _id: newId(),
   name: "Sara Hassan",
   email: "sara@example.com",
-  password: demoBuyerHash,
+  password: demoBuyerHash ??= hashPassword("User1234!"),
   role: "user",
   phone: "+201000000002",
   verified: true,
@@ -514,6 +514,6 @@ return {
 };
 }
 
-const fixtureStore = createStore();
+let fixtureStore;
 export const withStore = (sessionStore, callback) => state.run(sessionStore, callback);
-export const store = new Proxy({}, { get: (_, key) => (state.getStore() ?? fixtureStore)[key] });
+export const store = new Proxy({}, { get: (_, key) => (state.getStore() ?? (fixtureStore ??= createStore()))[key] });

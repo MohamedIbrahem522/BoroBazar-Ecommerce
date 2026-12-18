@@ -9,7 +9,8 @@
  */
 import crypto from "node:crypto";
 
-const SECRET = crypto.randomBytes(32);
+let secret;
+const signingKey = () => secret ??= crypto.randomBytes(32);
 const ACCESS_TTL = 60 * 60; // 1 hour
 const REFRESH_TTL = 60 * 60 * 24 * 7;
 
@@ -35,7 +36,7 @@ export const signToken = (payload, ttlSeconds = ACCESS_TTL) => {
   const now = Math.floor(Date.now() / 1000);
   const head = b64(JSON.stringify({ alg: "HS256", typ: "JWT" }));
   const body = b64(JSON.stringify({ ...payload, iat: now, exp: now + ttlSeconds }));
-  const sig = crypto.createHmac("sha256", SECRET).update(head + "." + body).digest("base64url");
+  const sig = crypto.createHmac("sha256", signingKey()).update(head + "." + body).digest("base64url");
   return head + "." + body + "." + sig;
 };
 
@@ -43,7 +44,7 @@ export const verifyToken = (token) => {
   try {
     const [head, body, sig] = String(token).split(".");
     if (!head || !body || !sig) return null;
-    const expected = crypto.createHmac("sha256", SECRET).update(head + "." + body).digest("base64url");
+    const expected = crypto.createHmac("sha256", signingKey()).update(head + "." + body).digest("base64url");
     if (expected.length !== sig.length) return null;
     if (!crypto.timingSafeEqual(Buffer.from(expected), Buffer.from(sig))) return null;
     const claims = JSON.parse(Buffer.from(body, "base64url").toString("utf8"));

@@ -61,7 +61,7 @@ const code = () => String(crypto.randomInt(100000, 999999));
 
 const page = (req, res) => res.status(200).type("html").send(landingPage("memory"));
 app.get("/", page);
-app.get("/index", page);
+app.get(["/index", "/index.html"], page);
 
 app.get("/health", (req, res) => {
   res.status(200).json({
