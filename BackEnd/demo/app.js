@@ -14,13 +14,8 @@ const app = express();
 app.use(express.json({ limit: "100kb" }));
 app.use(express.urlencoded({ extended: true, limit: "100kb" }));
 
-app.get("/", (req, res) => {
-  // The landing page is a static file on the host; send the root there.
-  res.redirect(302, "/index.html");
-});
-
 app.get("/index", (req, res) => {
-  res.redirect(302, "/index.html");
+  res.status(200).type("html").send(landingPage("memory"));
 });
 
 app.get("/assets/landing.css", (req, res) => {
