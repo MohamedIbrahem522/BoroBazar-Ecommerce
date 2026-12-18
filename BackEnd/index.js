@@ -1,7 +1,7 @@
 import "dotenv/config";
 import express from "express";
 import mongoose from "mongoose";
-import { landingPage, landingCss } from "./views/landing.js";
+import { landingPage } from "./views/landing.js";
 import cors from "cors";
 import helmet from "helmet";
 import mongoSanitize from "express-mongo-sanitize";
@@ -59,10 +59,6 @@ app.use("/api", limiter);
 
 app.get("/", (req, res) => {
   res.type("html").send(landingPage("mongo"));
-});
-
-app.get("/assets/landing.css", (req, res) => {
-  res.type("text/css").send(landingCss);
 });
 
 app.get("/health", async (req, res) => {
