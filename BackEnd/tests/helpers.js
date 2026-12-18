@@ -5,6 +5,7 @@ import app from "../app.js";
 import User from "../User/user.schema.js";
 import Category from "../Category/category.schema.js";
 import Product from "../Product/product.schema.js";
+import Review from "../Reviews/review.schema.js";
 
 let memoryServer = null;
 
@@ -13,6 +14,7 @@ export const api = () => request(app);
 export async function startDb() {
   memoryServer = await MongoMemoryReplSet.create({ replSet: { count: 1 } });
   await mongoose.connect(memoryServer.getUri("boro_bazar_test"));
+  await Review.init();
 }
 
 export async function stopDb() {

@@ -93,3 +93,37 @@ it("rolls back all reservations if one line cannot be filled", async () => {
   expect(current.body.data.stock).toBe(25);
   expect(await Order.countDocuments()).toBe(0);
 });
+
+it("allows only valid transitions and restores reserved stock once on cancellation", async () => {
+  const { product, buyer, admin } = await fixture();
+  const created = await buyer.agent.post("/api/orders").send(orderBody(product._id, 2));
+  expect(created.status).toBe(201);
+  const url = `/api/orders/${created.body.data.orderId}/status`;
+  expect((await admin.agent.put(url).send({ status: "delivered" })).status).toBe(409);
+  expect((await admin.agent.put(url).send({ status: "cancelled" })).status).toBe(200);
+  expect((await admin.agent.put(url).send({ status: "cancelled" })).status).toBe(200);
+  expect((await admin.agent.put(url).send({ status: "shipped" })).status).toBe(409);
+  expect((await api().get(`/api/products/${product._id}`)).body.data.stock).toBe(25);
+});
+
+it("restricts reviews to buyers with delivered orders and protects review ownership", async () => {
+  const { product, buyer, other, admin } = await fixture();
+  const data = { productId: String(product._id), rating: 5, comment: "Good quality" };
+  expect((await api().post("/api/reviews").send(data)).status).toBe(401);
+  const created = await buyer.agent.post("/api/orders").send(orderBody(product._id, 1));
+  expect(created.status).toBe(201);
+  expect((await buyer.agent.post("/api/reviews").send(data)).status).toBe(403);
+  const url = `/api/orders/${created.body.data.orderId}/status`;
+  expect((await admin.agent.put(url).send({ status: "shipped" })).status).toBe(200);
+  expect((await admin.agent.put(url).send({ status: "delivered" })).status).toBe(200);
+  expect((await other.agent.post("/api/reviews").send(data)).status).toBe(403);
+  const review = await buyer.agent.post("/api/reviews").send(data);
+  expect(review.status).toBe(201);
+  expect(review.body.data.reviewer).toBe(String(buyer.user._id));
+  expect(review.body.data.verifiedPurchase).toBe(true);
+  expect((await buyer.agent.post("/api/reviews").send(data)).status).toBe(409);
+  const item = `/api/reviews/${review.body.data._id}`;
+  expect((await other.agent.patch(item).send({ rating: 1 })).status).toBe(403);
+  expect((await buyer.agent.patch(item).send({ rating: 4 })).status).toBe(200);
+  expect((await admin.agent.delete(item)).status).toBe(200);
+});
