@@ -423,6 +423,34 @@ paths:
         schema:
           type: string
           pattern: ^[a-fA-F0-9]{24}$
+      - name: search
+        in: query
+        schema:
+          type: string
+          maxLength: 80
+      - name: sort
+        in: query
+        schema:
+          type: string
+          enum:
+          - newest
+          - price-asc
+          - price-desc
+          default: newest
+      - name: page
+        in: query
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 10000
+          default: 1
+      - name: limit
+        in: query
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 100
+          default: 20
       responses:
         '200':
           description: Successful response
@@ -441,6 +469,8 @@ paths:
                       type: object
         '429':
           description: Request limit reached
+        '400':
+          description: Invalid catalogue query
     post:
       tags:
       - Products
@@ -464,6 +494,9 @@ paths:
                 image:
                   type: string
                   format: binary
+                stock:
+                  type: integer
+                  minimum: 0
               required:
               - name
               - description
@@ -510,6 +543,9 @@ paths:
                 image:
                   type: string
                   format: binary
+                stock:
+                  type: integer
+                  minimum: 0
       responses:
         '200':
           description: Successful response
@@ -838,14 +874,11 @@ paths:
                   type: integer
                   minimum: 1
                   maximum: 5
-                reviewerName:
-                  type: string
                 comment:
                   type: string
               required:
               - productId
               - rating
-              - reviewerName
               - comment
       responses:
         '201':
@@ -854,6 +887,16 @@ paths:
           description: Invalid request
         '429':
           description: Request limit reached
+        '401':
+          description: Authentication required
+        '403':
+          description: Purchase or ownership required
+        '409':
+          description: The buyer already reviewed this product
+      security:
+      - accessToken: []
+      description: Only the authenticated buyer of a delivered order can review its
+        product.
   /api/reviews/{reviewId}:
     patch:
       tags:
@@ -886,6 +929,12 @@ paths:
           description: Record not found
         '429':
           description: Request limit reached
+        '401':
+          description: Authentication required
+        '403':
+          description: Purchase or ownership required
+      security:
+      - accessToken: []
     delete:
       tags:
       - Reviews
@@ -906,6 +955,12 @@ paths:
           description: Record not found
         '429':
           description: Request limit reached
+        '401':
+          description: Authentication required
+        '403':
+          description: Purchase or ownership required
+      security:
+      - accessToken: []
   /api/orders:
     get:
       tags:
@@ -972,6 +1027,10 @@ paths:
           description: Authentication required or invalid
         '429':
           description: Request limit reached
+        '404':
+          description: Order item product not found
+        '409':
+          description: Insufficient stock; no stock was deducted
   /api/orders/{id}:
     get:
       tags:
@@ -1065,6 +1124,7 @@ paths:
                   type: string
                   enum:
                   - pending
+                  - paid
                   - shipped
                   - delivered
                   - cancelled
@@ -1083,6 +1143,8 @@ paths:
           description: Record not found
         '429':
           description: Request limit reached
+        '409':
+          description: Invalid status transition
 components:
   securitySchemes:
     accessToken:
