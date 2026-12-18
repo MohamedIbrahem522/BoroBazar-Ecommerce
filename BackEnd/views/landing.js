@@ -210,6 +210,23 @@ footer { margin-top: 54px; padding-top: 18px; border-top: 1px solid var(--line);
   pre.json { font-size: 11px; }
 }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+.session { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; background: var(--bg2);
+  border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; font-size: 13px; color: var(--ink2); }
+.session b { color: var(--ink); }
+.session .badge { margin-inline-start: 2px; }
+.session .tok { font-family: var(--mono); font-size: 11px; color: var(--ink3); direction: ltr; unicode-bidi: isolate; }
+.session .grow { flex: 1 1 auto; }
+.badge { font-size: 10.5px; font-weight: 700; border-radius: 999px; padding: 1px 8px; border: 1px solid var(--line2); color: var(--ink3); white-space: nowrap; }
+.badge.lock { color: #9cc4ff; border-color: rgba(111,168,255,0.35); background: rgba(111,168,255,0.1); }
+.badge.admin { color: #f0c987; border-color: rgba(242,183,60,0.35); background: rgba(242,183,60,0.1); }
+.badge.sim { color: var(--pink); border-color: rgba(214,140,255,0.35); background: rgba(214,140,255,0.1); }
+.ep-actions { display: flex; gap: 6px; margin-inline-start: auto; align-items: center; flex-wrap: wrap; }
+.btn.ghost { background: transparent; color: var(--ink3); padding: 6px 10px; border-color: var(--line); }
+.btn.ghost:hover { color: var(--ink); border-color: var(--line2); }
+.body-edit { margin-top: 9px; }
+.body-edit textarea { min-height: 92px; font-family: var(--mono); font-size: 12px; direction: ltr; text-align: left; resize: vertical; line-height: 1.5; }
+.res pre.json { max-height: 300px; }
+.ep.denied .ep-head code.path { color: var(--ink3); }
 </style>
 </head>
 <body>
@@ -228,8 +245,8 @@ footer { margin-top: 54px; padding-top: 18px; border-top: 1px solid var(--line);
 <main>
   <section style="margin-top:0">
     <h1 data-i18n="h1">شوف الـ API شغّال، مش بس أسماء مسارات</h1>
-    <p class="lead" data-i18n="lead">الكتالوج اللي تحت جاي من الخدمة نفسها دلوقتي، وكل مسار متاح فيه زرار تجربه بيرجّع رد الخدمة الحقيقي: كود الحالة والوقت والـ JSON. مبني بـ Node.js وExpress، والنسخة الكاملة في الريبو شغالة على MongoDB.</p>
-    <div class="stack"><span>Node.js</span><span>Express</span><span>MongoDB</span><span>JWT</span><span>Cloudinary</span></div>
+    <p class="lead" data-i18n="lead">كل مسار في الـ API موجود هنا وتقدر تجربه دلوقتي: حسابات بتوكن JWT، أقسام ومنتجات، مستخدمين، تقييمات، طلبات ورفع ملفات. كل زرار بيرجّع رد حقيقي من الخدمة، بكود الحالة والوقت والـ JSON.</p>
+    <div class="stack"><span>Node.js</span><span>Express</span><span>JWT</span><span>MongoDB</span><span>Cloudinary</span></div>
     <div class="status" id="status"><span class="dot"></span><span data-i18n="checking">بنتأكد من الخدمة…</span></div>
   </section>
 
@@ -237,14 +254,20 @@ footer { margin-top: 54px; padding-top: 18px; border-top: 1px solid var(--line);
 
   <section id="sec-data">
     <h2 data-i18n="dataTitle">البيانات الحيّة</h2>
-    <p class="sub" data-i18n="dataSub">الأقسام والمنتجات دي جاية من GET /api/categories و GET /api/products وقت فتح الصفحة، مش مكتوبة في الصفحة.</p>
+    <p class="sub" data-i18n="dataSub">الأقسام والمنتجات دي جاية من الخدمة نفسها وقت فتح الصفحة، مش مكتوبة في الصفحة.</p>
     <div class="chips" id="chips"></div>
     <div class="grid" id="grid"></div>
   </section>
 
+  <section id="sec-session">
+    <h2 data-i18n="sessionTitle">الجلسة</h2>
+    <p class="sub" data-i18n="sessionSub">اضغط «جرّب» على تسجيل الدخول وهتتسجل تلقائيًا، وبعدها المسارات المحمية بتشوف التوكن. أو سجّل بحسابك من الفورم اللي تحت.</p>
+    <div class="session" id="session"></div>
+  </section>
+
   <section id="sec-explorer">
-    <h2 data-i18n="explorerTitle">جرّب المسارات</h2>
-    <p class="sub" data-i18n="explorerSub">دوس «جرّب» وهيبعت طلب حقيقي للخدمة ويعرض الرد اللي رجع، بكود الحالة ووقت الاستجابة.</p>
+    <h2 data-i18n="explorerTitle">كل المسارات</h2>
+    <p class="sub" data-i18n="explorerSub">دوس «جرّب» وهيبعت طلب حقيقي ويعرض الرد: كود الحالة، الوقت، والـ JSON. المسارات اللي بتحتاج body فيه زرار «الطلب» تعدّل منه.</p>
     <div id="groups"></div>
   </section>
 
@@ -278,12 +301,6 @@ footer { margin-top: 54px; padding-top: 18px; border-top: 1px solid var(--line);
     </form>
     <div id="write-result"></div>
   </section>
-
-  <section id="sec-rest">
-    <h2 data-i18n="restTitle">باقي الـ API</h2>
-    <p class="sub" data-i18n="restSub">المسارات دي موجودة فعلاً في الكود اللي في الريبو، بس محتاجة MongoDB وصلاحيات JWT، فمش متاحة في النسخة التجريبية المستضافة دي.</p>
-    <div id="rest"></div>
-  </section>
 </main>
 
 <footer>
@@ -291,6 +308,7 @@ footer { margin-top: 54px; padding-top: 18px; border-top: 1px solid var(--line);
   <span><a href="https://github.com/MohamedIbrahem522/BoroBazar-Ecommerce" target="_blank" rel="noopener">GitHub</a> · <a href="https://my-portfolio-gamma-five-35.vercel.app/" target="_blank" rel="noopener">Portfolio</a></span>
 </footer>
 </div>
+
 <script>
 (function () {
   var BS = String.fromCharCode(92);
@@ -300,117 +318,77 @@ footer { margin-top: 54px; padding-top: 18px; border-top: 1px solid var(--line);
     ar: {
       tagline: "واجهة برمجية لمتجر إلكتروني",
       h1: "شوف الـ API شغّال، مش بس أسماء مسارات",
-      lead: "الكتالوج اللي تحت جاي من الخدمة نفسها دلوقتي، وكل مسار متاح فيه زرار تجربه بيرجّع رد الخدمة الحقيقي: كود الحالة والوقت والـ JSON. مبني بـ Node.js وExpress، والنسخة الكاملة في الريبو شغالة على MongoDB.",
+      lead: "كل مسار في الـ API موجود هنا وتقدر تجربه دلوقتي: حسابات بتوكن JWT، أقسام ومنتجات، مستخدمين، تقييمات، طلبات ورفع ملفات. كل زرار بيرجّع رد حقيقي من الخدمة، بكود الحالة والوقت والـ JSON.",
       checking: "بنتأكد من الخدمة…",
       online: "الخدمة شغالة",
       offline: "مش قادر أوصل للخدمة",
       retry: "حاول تاني",
-      cats: "قسم",
-      prods: "منتج",
+      cats: "قسم", prods: "منتج", users: "مستخدم", reviews: "تقييم", orders: "طلب",
       noteBold: "نسخة تجريبية مستضافة.",
       noteMongoBold: "نسخة تجريبية.",
+      note: " الخدمة دي بتشغّل نفس مسارات الـ API كلها في الذاكرة: تسجيل دخول وتوكن JWT حقيقي، أقسام ومنتجات، مستخدمين، تقييمات وطلبات، مع بيانات جاهزة. أي حاجة بتضيفها بتفضل طول عمر النسخة وبترجع لأصلها مع أول إعادة تشغيل. الـ API اللي في الريبو بيشغّل نفس المسارات على MongoDB، بتوكن JWT، تسجيل دخول بجوجل، تأكيد OTP على الإيميل، رفع صور على Cloudinary، تقييمات وطلبات.",
       noteMongo: " الخدمة دي شغالة بقاعدة MongoDB خاصة بيها ومزروعة ببيانات تجريبية، فأي حاجة بتضيفها بتعتبر قابلة للفقدان. الـ API اللي في الريبو بيستخدم نفس الموديلات مع تسجيل دخول JWT وجوجل وتأكيد OTP ورفع صور وتقييمات وطلبات.",
-      note: " البيانات بتتحفظ في الذاكرة وبترجع لحالتها الأصلية مع كل إعادة تشغيل، فأي حاجة بتضيفها هنا بتختفي بعدها. الـ API الحقيقي اللي في الريبو بيستخدم MongoDB مع Mongoose، تسجيل دخول بـ JWT وتاني بجوجل، تأكيد الإيميل بـ OTP، رفع صور على Cloudinary، تقييمات وطلبات.",
       dataTitle: "البيانات الحيّة",
-      dataSub: "الأقسام والمنتجات دي جاية من GET /api/categories و GET /api/products وقت فتح الصفحة، مش مكتوبة في الصفحة.",
-      explorerTitle: "جرّب المسارات",
-      explorerSub: "دوس «جرّب» وهيبعت طلب حقيقي للخدمة ويعرض الرد اللي رجع، بكود الحالة ووقت الاستجابة.",
+      dataSub: "الأقسام والمنتجات دي جاية من الخدمة نفسها وقت فتح الصفحة، مش مكتوبة في الصفحة.",
+      sessionTitle: "الجلسة",
+      sessionSub: "اضغط «جرّب» على تسجيل الدخول وهتتسجل تلقائيًا، وبعدها المسارات المحمية بتشوف التوكن. أو سجّل بحسابك من الفورم اللي تحت.",
+      explorerTitle: "كل المسارات",
+      explorerSub: "دوس «جرّب» وهيبعت طلب حقيقي ويعرض الرد: كود الحالة، الوقت، والـ JSON. المسارات اللي بتحتاج body فيه زرار «الطلب» تعدّل منه.",
       writeTitle: "اكتب، وشوفه بيتضاف",
       writeSub: "أنشئ قسم أو منتج من هنا. الطلب بيروح للـ API فعلاً، والجديد بيظهر في الكتالوج اللي فوق على طول.",
-      tabCat: "قسم جديد",
-      tabProd: "منتج جديد",
-      fName: "الاسم",
-      fDesc: "الوصف",
-      fPrice: "السعر",
-      fCat: "القسم",
-      create: "أنشئ",
-      creating: "بيتبعت…",
-      created: "تم الإنشاء وظهر في الكتالوج",
-      failed: "الطلب رجع بخطأ",
-      loadErr: "مقدرتش أجيب البيانات من الخدمة.",
-      tryBtn: "جرّب",
-      sending: "بيتبعت…",
-      inStock: "متوفر",
-      lowStock: "آخر",
-      outStock: "نفد",
-      notInDemo: "مش متاح في الديمو",
-      needsDb: "محتاج MongoDB وJWT",
-      restTitle: "باقي الـ API",
-      restSub: "المسارات دي موجودة فعلاً في الكود اللي في الريبو، بس محتاجة MongoDB وصلاحيات JWT، فمش متاحة في النسخة التجريبية المستضافة دي.",
-      foot: "BoroBazar API — Node.js، Express، MongoDB",
-      areas: { categories: "الأقسام", products: "المنتجات", service: "الخدمة", auth: "الحسابات", users: "المستخدمين", reviews: "التقييمات", orders: "الطلبات" },
-      desc: {
-        catList: "كل الأقسام الموجودة في المتجر",
-        catCreate: "بيضيف قسم جديد من الاسم",
-        prodList: "كل المنتجات مع القسم بتاع كل واحد",
-        prodOne: "منتج واحد بالـ id بتاعه",
-        prodCreate: "بيضيف منتج: اسم، وصف، سعر، قسم",
-        health: "حالة الخدمة وعدد الأقسام والمنتجات",
-        catUpdate: "تعديل قسم (مع رفع صورة)",
-        catDelete: "حذف قسم",
-        prodUpdate: "تعديل منتج (مع رفع صورة)",
-        prodDelete: "حذف منتج"
-      }
+      tabCat: "قسم جديد", tabProd: "منتج جديد",
+      fName: "الاسم", fDesc: "الوصف", fPrice: "السعر", fCat: "القسم",
+      create: "أنشئ", creating: "بيتبعت…", created: "تم الإنشاء وظهر في الكتالوج", failed: "الطلب رجع بخطأ",
+      loadErr: "مقدرتش أوصل للخدمة.", tryBtn: "جرّب", sending: "بيتبعت…", requestBtn: "الطلب",
+      inStock: "متوفر", lowStock: "آخر", outStock: "نفد",
+      areas: { auth: "الحسابات", categories: "الأقسام", products: "المنتجات", users: "المستخدمين", reviews: "التقييمات", orders: "الطلبات", uploads: "رفع الملفات", service: "الخدمة" },
+      needsToken: "يحتاج توكن", adminOnly: "أدمن", simulated: "محاكاة",
+      notSigned: "مش مسجل دخول. المسارات المحمية هترجع 401 لحد ما تسجل.",
+      signedAs: "مسجل كـ", signOut: "خروج", quickAdmin: "دخول كأدمن", quickUser: "دخول كمستخدم",
+      noData: "محتاج بيانات الأول: جرّب مسار قراءة في نفس القسم الأول.",
+      badJson: "الـ JSON اللي في الطلب مش مظبوط.",
+      authLine: "التوكن", bodyLine: "الطلب المرسل",
+      foot: "BoroBazar API — Node.js، Express، MongoDB"
     },
     en: {
       tagline: "E-commerce API",
       h1: "See the API working, not just a list of routes",
-      lead: "The catalogue below comes from the running service right now, and every available route has a Try button that returns the real response: status code, timing and JSON. Built with Node.js and Express; the full version in the repository runs on MongoDB.",
+      lead: "Every route in the API is here and you can call it now: accounts with real JWTs, categories and products, users, reviews, orders and uploads. Each Try button returns the live response with its status code, timing and JSON.",
       checking: "Checking the service…",
       online: "Service is up",
       offline: "Cannot reach the service",
       retry: "Try again",
-      cats: "categories",
-      prods: "products",
+      cats: "categories", prods: "products", users: "users", reviews: "reviews", orders: "orders",
       noteBold: "Hosted demo.",
       noteMongoBold: "Demo instance.",
+      note: " This service runs the full API surface in memory: sign-up and login with real JWTs, categories and products, users, reviews and orders, all seeded with sample data. What you add lives as long as the instance and resets on restart. The API in the repository runs the same routes against MongoDB, with JWT, Google sign-in, OTP email verification, Cloudinary uploads, reviews and orders.",
       noteMongo: " This service runs its own MongoDB seeded with sample data, so treat everything you add as disposable. The API in the repository uses the same models with JWT and Google auth, OTP verification, uploads, reviews and orders.",
-      note: " The data lives in memory and resets to its seed on every restart, so anything you add here disappears with it. The real API in the repository uses MongoDB with Mongoose, JWT and Google sign-in, OTP email verification, Cloudinary uploads, reviews and orders.",
       dataTitle: "Live data",
-      dataSub: "These categories and products come from GET /api/categories and GET /api/products when the page loads. Nothing here is hardcoded.",
-      explorerTitle: "Try the routes",
-      explorerSub: "Hit Try and the page sends a real request, then shows the response with its status code and timing.",
+      dataSub: "These categories and products come from the service when the page loads. Nothing here is hardcoded.",
+      sessionTitle: "Session",
+      sessionSub: "Press Try on login and you are signed in automatically, so the protected routes get a token. Or sign in with your own details in the form below.",
+      explorerTitle: "Every route",
+      explorerSub: "Try sends a real request and shows the response: status code, timing and JSON. Routes that take a body have a Request button to edit it.",
       writeTitle: "Write, then watch it appear",
       writeSub: "Create a category or a product here. The request goes to the API for real and the new record shows up in the catalogue above.",
-      tabCat: "New category",
-      tabProd: "New product",
-      fName: "Name",
-      fDesc: "Description",
-      fPrice: "Price",
-      fCat: "Category",
-      create: "Create",
-      creating: "Sending…",
-      created: "Created and showing in the catalogue",
-      failed: "The request came back with an error",
-      loadErr: "Could not load data from the service.",
-      tryBtn: "Try",
-      sending: "Sending…",
-      inStock: "in stock",
-      lowStock: "left",
-      outStock: "out of stock",
-      notInDemo: "Not in the demo",
-      needsDb: "Needs MongoDB and JWT",
-      restTitle: "The rest of the API",
-      restSub: "These routes exist in the repository code, but they need MongoDB and JWT access, so they are not available in this hosted demo.",
-      foot: "BoroBazar API — Node.js, Express, MongoDB",
-      areas: { categories: "Categories", products: "Products", service: "Service", auth: "Auth", users: "Users", reviews: "Reviews", orders: "Orders" },
-      desc: {
-        catList: "Every category in the store",
-        catCreate: "Creates a category from a name",
-        prodList: "All products, each with its category",
-        prodOne: "One product by its id",
-        prodCreate: "Creates a product: name, description, price, category",
-        health: "Service health and record counts",
-        catUpdate: "Updates a category (with image upload)",
-        catDelete: "Deletes a category",
-        prodUpdate: "Updates a product (with image upload)",
-        prodDelete: "Deletes a product"
-      }
+      tabCat: "New category", tabProd: "New product",
+      fName: "Name", fDesc: "Description", fPrice: "Price", fCat: "Category",
+      create: "Create", creating: "Sending…", created: "Created and showing in the catalogue", failed: "The request came back with an error",
+      loadErr: "Could not load data from the service.", tryBtn: "Try", sending: "Sending…", requestBtn: "Request",
+      inStock: "in stock", lowStock: "left", outStock: "out of stock",
+      areas: { auth: "Auth", categories: "Categories", products: "Products", users: "Users", reviews: "Reviews", orders: "Orders", uploads: "Uploads", service: "Service" },
+      needsToken: "Needs a token", adminOnly: "Admin", simulated: "Simulated",
+      notSigned: "Not signed in. Protected routes answer 401 until you log in.",
+      signedAs: "Signed in as", signOut: "Sign out", quickAdmin: "Sign in as admin", quickUser: "Sign in as user",
+      noData: "This needs data first: try a read route in the same group.",
+      badJson: "The request body is not valid JSON.",
+      authLine: "Token", bodyLine: "Request body",
+      foot: "BoroBazar API — Node.js, Express, MongoDB"
     }
   };
 
   var LANG = "ar";
-  var S = { cats: null, prods: null, health: null, err: null, tab: "cat", fresh: {} };
+  var S = { cats: null, prods: null, reviews: null, users: null, orders: null, health: null, err: null, tab: "cat", fresh: {}, token: "", refresh: "", me: null };
 
   function t(k) { var d = D[LANG]; return (d && d[k] != null) ? d[k] : (D.ar[k] != null ? D.ar[k] : k); }
   function h(tag, cls, txt) { var n = document.createElement(tag); if (cls) n.className = cls; if (txt != null) n.textContent = txt; return n; }
@@ -423,8 +401,52 @@ footer { margin-top: 54px; padding-top: 18px; border-top: 1px solid var(--line);
     }
     return s.charAt(0) || "?";
   }
-
   function hue(s) { var x = 0; for (var i = 0; i < s.length; i++) x = (x * 31 + s.charCodeAt(i)) % 360; return x; }
+  function parseOrNull(txt) { try { return JSON.parse(txt); } catch (e) { return null; } }
+  function pretty(text) { try { return JSON.stringify(JSON.parse(text), null, 2); } catch (e) { return text; } }
+
+  var ROUTES = [
+    { m: "POST", p: "/api/auth/signup", g: "auth", d: ["حساب جديد وبيرجّع كود تأكيد الإيميل", "Creates an account and returns an email verification code"], body: { name: "Test User", email: "test@example.com", password: "Passw0rd!" } },
+    { m: "POST", p: "/api/auth/login", g: "auth", d: ["تسجيل دخول بيرجّع توكن JWT", "Signs in and returns a JWT access token"], body: { email: "admin@borobazar.dev", password: "Admin123!" } },
+    { m: "POST", p: "/api/auth/refresh-token", g: "auth", d: ["توكن وصول جديد من الـ refresh token", "Issues a new access token from the refresh token"], body: { refreshToken: "" } },
+    { m: "POST", p: "/api/auth/forgot-password", g: "auth", d: ["بيبعت كود إعادة تعيين الباسورد", "Sends a password reset code"], body: { email: "sara@example.com" } },
+    { m: "POST", p: "/api/auth/verify-otp", g: "auth", d: ["بيتأكد من كود إعادة التعيين", "Checks the reset code"], body: { email: "sara@example.com", otp: "" } },
+    { m: "POST", p: "/api/auth/reset-password", g: "auth", d: ["بيغيّر الباسورد بالكود", "Sets a new password with the code"], body: { email: "sara@example.com", otp: "", password: "Newpass1!" } },
+    { m: "POST", p: "/api/auth/verify-email", g: "auth", d: ["تأكيد الإيميل بالكود اللي رجع من التسجيل", "Verifies the email with the code from signup"], body: { email: "test@example.com", otp: "" } },
+    { m: "POST", p: "/api/auth/google", g: "auth", sim: true, d: ["دخول بجوجل (محاكاة: من غير توكن جوجل)", "Google sign-in (simulated: no Google token is checked)"], body: { email: "google.user@example.com", name: "Google User" } },
+    { m: "POST", p: "/api/auth/logout", g: "auth", auth: true, d: ["خروج ومسح الكوكيز", "Logs out and clears the cookies"] },
+    { m: "GET", p: "/api/auth/profile", g: "auth", auth: true, d: ["بيانات المستخدم من التوكن", "The signed-in user, read from the token"] },
+    { m: "PUT", p: "/api/auth/change-password", g: "auth", auth: true, d: ["تغيير الباسورد وانت مسجل", "Changes the password while signed in"], body: { currentPassword: "Admin123!", newPassword: "Admin1234!" } },
+    { m: "GET", p: "/api/categories", g: "categories", d: ["كل الأقسام", "Every category"] },
+    { m: "POST", p: "/api/categories", g: "categories", d: ["قسم جديد بالاسم", "Creates a category from a name"], body: { name: "Books" } },
+    { m: "PATCH", p: "/api/categories/:categoryId", g: "categories", d: ["تعديل اسم قسم", "Renames a category"], body: { name: "Books and Magazines" } },
+    { m: "DELETE", p: "/api/categories/:categoryId", g: "categories", d: ["حذف قسم (لازم يكون فاضي)", "Deletes a category (it must be empty)"] },
+    { m: "GET", p: "/api/products", g: "products", d: ["كل المنتجات، وبتقبل ?categoryId=", "All products, and takes ?categoryId="] },
+    { m: "GET", p: "/api/products/:productId", g: "products", d: ["منتج واحد بالـ id", "One product by id"] },
+    { m: "POST", p: "/api/products", g: "products", d: ["منتج جديد: اسم، وصف، سعر، قسم", "New product: name, description, price, category"], body: { name: "Desk Lamp", description: "Minimal metal desk lamp with a warm LED.", price: 350, categoryId: "USE_FIRST_CATEGORY", stock: 8 } },
+    { m: "PATCH", p: "/api/products/:productId", g: "products", d: ["تعديل سعر أو مخزون", "Updates a price or the stock"], body: { price: 1299, stock: 20 } },
+    { m: "DELETE", p: "/api/products/:productId", g: "products", d: ["حذف منتج", "Deletes a product"] },
+    { m: "GET", p: "/api/users", g: "users", auth: true, admin: true, d: ["كل المستخدمين (أدمن)", "Every user (admin)"] },
+    { m: "GET", p: "/api/users/:id", g: "users", auth: true, d: ["مستخدم واحد (نفسك أو أدمن)", "One user (yourself, or any as admin)"] },
+    { m: "POST", p: "/api/users", g: "users", auth: true, admin: true, d: ["إنشاء مستخدم (أدمن)", "Creates a user (admin)"], body: { name: "New Staff", email: "staff@example.com", password: "Staff1234!", role: "user" } },
+    { m: "PUT", p: "/api/users/myprofile/:id", g: "users", auth: true, d: ["تعديل بروفايلك", "Updates your own profile"], body: { name: "Demo Admin", phone: "+201000000009" } },
+    { m: "PUT", p: "/api/users/update-user/:id", g: "users", auth: true, admin: true, d: ["تعديل أي مستخدم (أدمن)", "Updates any user (admin)"], body: { phone: "+201000000010" } },
+    { m: "PUT", p: "/api/users/password/:id", g: "users", auth: true, d: ["تغيير باسورد مستخدم", "Sets a user password"], body: { password: "Passw0rd2!" } },
+    { m: "DELETE", p: "/api/users/:id", g: "users", auth: true, admin: true, d: ["حذف مستخدم (أدمن)", "Deletes a user (admin)"] },
+    { m: "GET", p: "/api/reviews", g: "reviews", d: ["كل التقييمات، وبتقبل ?productId=", "All reviews, and takes ?productId="] },
+    { m: "POST", p: "/api/reviews", g: "reviews", d: ["تقييم جديد لمنتج", "Adds a review to a product"], body: { productId: "USE_FIRST_PRODUCT", rating: 5, comment: "Solid for the price.", reviewerName: "Tester" } },
+    { m: "PATCH", p: "/api/reviews/:reviewId", g: "reviews", d: ["تعديل تقييم", "Updates a review"], body: { rating: 4, comment: "Updated after a month of use." } },
+    { m: "DELETE", p: "/api/reviews/:reviewId", g: "reviews", d: ["حذف تقييم", "Deletes a review"] },
+    { m: "GET", p: "/api/orders", g: "orders", auth: true, d: ["طلباتك انت", "Your own orders"] },
+    { m: "POST", p: "/api/orders", g: "orders", auth: true, d: ["طلب جديد من منتجات", "Places an order"], body: { orderItems: [{ productId: "USE_FIRST_PRODUCT", quantity: 2 }], shippingAddress: { city: "Cairo", street: "12 El Nasr Street", phone: "+201000000002" }, paymentMethod: "cash_on_delivery" } },
+    { m: "GET", p: "/api/orders/all", g: "orders", auth: true, admin: true, d: ["كل الطلبات (أدمن)", "Every order (admin)"] },
+    { m: "GET", p: "/api/orders/user/:userId", g: "orders", auth: true, admin: true, d: ["طلبات مستخدم معين (أدمن)", "One user's orders (admin)"] },
+    { m: "GET", p: "/api/orders/:id", g: "orders", auth: true, d: ["طلب واحد", "One order"] },
+    { m: "PUT", p: "/api/orders/:id/status", g: "orders", auth: true, admin: true, d: ["تغيير حالة الطلب (أدمن)", "Changes the order status (admin)"], body: { status: "shipped" } },
+    { m: "POST", p: "/api/uploads", g: "uploads", sim: true, d: ["رفع صورة (محاكاة: من غير Cloudinary)", "Image upload (simulated: no Cloudinary)"], body: { filename: "product.png" } },
+    { m: "GET", p: "/health", g: "service", d: ["حالة الخدمة وعدد السجلات", "Service health and record counts"] }
+  ];
+  var GROUPS = ["auth", "categories", "products", "users", "reviews", "orders", "uploads", "service"];
 
   function tokens(src) {
     var out = [], buf = "", i = 0, n = src.length;
@@ -464,8 +486,6 @@ footer { margin-top: 54px; padding-top: 18px; border-top: 1px solid var(--line);
     pre.appendChild(frag);
   }
 
-  function pretty(text) { try { return JSON.stringify(JSON.parse(text), null, 2); } catch (e) { return text; } }
-
   function call(path, opts) {
     var t0 = (window.performance && performance.now) ? performance.now() : Date.now();
     return fetch(path, opts).then(function (r) {
@@ -481,50 +501,31 @@ footer { margin-top: 54px; padding-top: 18px; border-top: 1px solid var(--line);
     return h("span", "code-pill " + cls, String(status));
   }
 
-  var GROUPS = [
-    { area: "categories", rows: [
-      { m: "GET", p: "/api/categories", demo: true, d: "catList" },
-      { m: "POST", p: "/api/categories", demo: true, d: "catCreate", body: "cat" },
-      { m: "PATCH", p: "/api/categories/:categoryId", demo: false, d: "catUpdate" },
-      { m: "DELETE", p: "/api/categories/:categoryId", demo: false, d: "catDelete" }
-    ] },
-    { area: "products", rows: [
-      { m: "GET", p: "/api/products", demo: true, d: "prodList" },
-      { m: "GET", p: "/api/products/:productId", demo: true, d: "prodOne", one: true },
-      { m: "POST", p: "/api/products", demo: true, d: "prodCreate", body: "prod" },
-      { m: "PATCH", p: "/api/products/:productId", demo: false, d: "prodUpdate" },
-      { m: "DELETE", p: "/api/products/:productId", demo: false, d: "prodDelete" }
-    ] },
-    { area: "service", rows: [
-      { m: "GET", p: "/health", demo: true, d: "health" }
-    ] }
-  ];
+  function firstId(list) { return (list && list.length && list[0] && list[0]._id) ? list[0]._id : ""; }
 
-  var REST = [
-    { area: "auth", rows: [
-      ["POST", "/api/auth/signup"], ["POST", "/api/auth/login"], ["POST", "/api/auth/refresh-token"],
-      ["POST", "/api/auth/forgot-password"], ["POST", "/api/auth/verify-otp"], ["POST", "/api/auth/reset-password"],
-      ["POST", "/api/auth/verify-email"], ["POST", "/api/auth/google"], ["POST", "/api/auth/logout"],
-      ["GET", "/api/auth/profile"], ["PUT", "/api/auth/change-password"]
-    ] },
-    { area: "users", rows: [
-      ["GET", "/api/users"], ["GET", "/api/users/:id"], ["POST", "/api/users"],
-      ["PUT", "/api/users/myprofile/:id"], ["PUT", "/api/users/update-user/:id"],
-      ["PUT", "/api/users/password/:id"], ["DELETE", "/api/users/:id"]
-    ] },
-    { area: "reviews", rows: [
-      ["GET", "/api/reviews"], ["POST", "/api/reviews"],
-      ["PATCH", "/api/reviews/:reviewId"], ["DELETE", "/api/reviews/:reviewId"]
-    ] },
-    { area: "orders", rows: [
-      ["GET", "/api/orders"], ["POST", "/api/orders"], ["GET", "/api/orders/:id"],
-      ["GET", "/api/orders/all"], ["GET", "/api/orders/user/:userId"], ["PUT", "/api/orders/:id/status"]
-    ] }
-  ];
+  function resolvePath(path, group) {
+    var parts = path.split("/");
+    for (var i = 0; i < parts.length; i++) {
+      var seg = parts[i];
+      if (seg.charAt(0) !== ":") continue;
+      var key = seg.slice(1), value = "";
+      if (key === "categoryId") value = firstId(S.cats);
+      else if (key === "productId") value = firstId(S.prods);
+      else if (key === "reviewId") value = firstId(S.reviews);
+      else if (key === "userId") value = (S.users && S.users.length > 1) ? S.users[1]._id : (S.me ? S.me._id : "");
+      else if (key === "id") value = group === "users" ? ((S.me && S.me._id) || firstId(S.users)) : firstId(S.orders);
+      if (!value) return null;
+      parts[i] = value;
+    }
+    return parts.join("/");
+  }
 
-  function areaName(a) { var x = D[LANG].areas[a]; return x || a; }
-  function methodCls(m) { return "m " + String(m).toLowerCase(); }
-  function parseOrNull(txt) { try { return JSON.parse(txt); } catch (e) { return null; } }
+  function fillPlaceholders(text) {
+    var out = String(text || "");
+    if (S.cats && S.cats.length) out = out.split("USE_FIRST_CATEGORY").join(S.cats[0]._id);
+    if (S.prods && S.prods.length) out = out.split("USE_FIRST_PRODUCT").join(S.prods[0]._id);
+    return out;
+  }
 
   function renderStatus() {
     var box = document.getElementById("status");
@@ -542,13 +543,11 @@ footer { margin-top: 54px; padding-top: 18px; border-top: 1px solid var(--line);
     }
     if (!S.health) { box.appendChild(h("span", null, t("checking"))); return; }
     box.appendChild(h("b", null, t("online")));
-    box.appendChild(h("span", "sep", "·"));
-    box.appendChild(h("span", null, num(S.health.categories) + " " + t("cats")));
-    box.appendChild(h("span", "sep", "·"));
-    box.appendChild(h("span", null, num(S.health.products) + " " + t("prods")));
-    if (S.health.dataStore) {
+    var pairs = [["categories", "cats"], ["products", "prods"], ["users", "users"], ["reviews", "reviews"], ["orders", "orders"]];
+    for (var i = 0; i < pairs.length; i++) {
+      if (S.health[pairs[i][0]] === undefined) continue;
       box.appendChild(h("span", "sep", "·"));
-      box.appendChild(h("span", null, S.health.dataStore));
+      box.appendChild(h("span", null, num(S.health[pairs[i][0]]) + " " + t(pairs[i][1])));
     }
   }
 
@@ -564,8 +563,7 @@ footer { margin-top: 54px; padding-top: 18px; border-top: 1px solid var(--line);
     box.textContent = "";
     if (!S.cats) return;
     for (var i = 0; i < S.cats.length; i++) {
-      var c = S.cats[i];
-      var n = 0;
+      var c = S.cats[i], n = 0;
       if (S.prods) for (var j = 0; j < S.prods.length; j++) if (catOf(S.prods[j]).id === c._id) n++;
       var chip = h("span", "chip", c.name);
       chip.appendChild(h("i", null, String(n)));
@@ -576,18 +574,10 @@ footer { margin-top: 54px; padding-top: 18px; border-top: 1px solid var(--line);
   function renderGrid() {
     var box = document.getElementById("grid");
     box.textContent = "";
-    if (S.err) {
-      var e = h("div", "err", t("loadErr"));
-      box.appendChild(e);
-      return;
-    }
-    if (!S.prods) {
-      for (var k = 0; k < 6; k++) box.appendChild(h("div", "skel"));
-      return;
-    }
+    if (S.err) { box.appendChild(h("div", "err", t("loadErr"))); return; }
+    if (!S.prods) { for (var k = 0; k < 6; k++) box.appendChild(h("div", "skel")); return; }
     for (var i = 0; i < S.prods.length; i++) {
-      var p = S.prods[i];
-      var cat = catOf(p);
+      var p = S.prods[i], cat = catOf(p);
       var card = h("article", "card");
       if (S.fresh.prod === p._id) card.className += " new";
       var th = h("div", "thumb", initial(p.name));
@@ -625,9 +615,69 @@ footer { margin-top: 54px; padding-top: 18px; border-top: 1px solid var(--line);
     if (keep) sel.value = keep;
   }
 
-  function reqLine(method, url, body) {
+  function renderSession() {
+    var box = document.getElementById("session");
+    box.textContent = "";
+    if (!S.me) {
+      box.appendChild(h("span", null, t("notSigned")));
+      var a = h("button", "btn ghost", t("quickAdmin"));
+      var u = h("button", "btn ghost", t("quickUser"));
+      a.type = "button"; u.type = "button";
+      a.onclick = function () { quickLogin("admin@borobazar.dev", "Admin123!"); };
+      u.onclick = function () { quickLogin("sara@example.com", "User1234!"); };
+      box.appendChild(a);
+      box.appendChild(u);
+      box.appendChild(h("span", "hint", "admin@borobazar.dev / Admin123!"));
+      return;
+    }
+    var label = h("span", null, t("signedAs") + " ");
+    label.appendChild(h("b", null, S.me.email));
+    box.appendChild(label);
+    box.appendChild(h("span", "badge " + (S.me.role === "admin" ? "admin" : "lock"), S.me.role));
+    box.appendChild(h("span", "tok", t("authLine") + ": " + S.token.slice(0, 22) + "…"));
+    box.appendChild(h("span", "grow"));
+    var out = h("button", "btn ghost", t("signOut"));
+    out.type = "button";
+    out.onclick = function () {
+      var headers = {};
+      if (S.token) headers.Authorization = "Bearer " + S.token;
+      call("/api/auth/logout", { method: "POST", headers: headers }).then(function () {
+        S.token = ""; S.refresh = ""; S.me = null; S.users = null; S.orders = null;
+        renderSession(); renderAll(); loadAll();
+      });
+    };
+    box.appendChild(out);
+  }
+
+  function applyAuth(body) {
+    if (!body) return;
+    if (body.accessToken) S.token = body.accessToken;
+    if (body.refreshToken) S.refresh = body.refreshToken;
+    if (body.user) S.me = body.user;
+    renderSession();
+  }
+
+  function quickLogin(email, password) {
+    call("/api/auth/login", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ email: email, password: password }) })
+      .then(function (r) {
+        var b = parseOrNull(r.text);
+        if (r.ok && b) { applyAuth(b); loadAll(); }
+        else {
+          S.me = null;
+          renderSession();
+          var box = document.getElementById("session");
+          box.appendChild(h("span", "hint bad", b && b.message ? b.message : t("loadErr")));
+        }
+      });
+  }
+
+  function methodCls(m) { return "m " + String(m).toLowerCase(); }
+  function areaName(a) { var x = D[LANG].areas[a]; return x || a; }
+
+  function reqLine(method, url, authHeader, body) {
     var box = h("div", "req");
     box.appendChild(h("div", "req-line", method + " " + url));
+    if (authHeader) box.appendChild(h("div", "req-line", "Authorization: " + authHeader.slice(0, 26) + "…"));
     if (body) {
       var pre = h("pre", "json");
       pre.setAttribute("dir", "ltr");
@@ -651,33 +701,36 @@ footer { margin-top: 54px; padding-top: 18px; border-top: 1px solid var(--line);
     box.appendChild(pre);
   }
 
-  function runTry(row, btn, resBox) {
-    var url = row.p, opts = { method: row.m, headers: {} };
-    if (row.one) {
-      if (!S.prods || !S.prods.length) return;
-      url = "/api/products/" + S.prods[0]._id;
-    }
-    if (row.body === "cat") {
+  function runTry(route, btn, resBox, ta) {
+    var path = resolvePath(route.p, route.g);
+    resBox.textContent = "";
+    if (!path) { resBox.appendChild(h("p", "hint", t("noData"))); return; }
+    var opts = { method: route.m, headers: {} };
+    var bodyText = ta ? fillPlaceholders(ta.value) : "";
+    if (bodyText) {
+      if (route.p.indexOf("refresh-token") >= 0 && S.refresh) {
+        var parsed0 = parseOrNull(bodyText);
+        if (parsed0 && !parsed0.refreshToken) {
+          parsed0.refreshToken = S.refresh;
+          bodyText = JSON.stringify(parsed0, null, 2);
+          ta.value = bodyText;
+        }
+      }
+      var check = parseOrNull(bodyText);
+      if (!check) { resBox.appendChild(h("p", "hint bad", t("badJson"))); return; }
       opts.headers["Content-Type"] = "application/json";
-      opts.body = JSON.stringify({ name: "Demo " + Math.random().toString(36).slice(2, 7) });
+      opts.body = JSON.stringify(check);
     }
-    if (row.body === "prod") {
-      if (!S.cats || !S.cats.length) return;
-      opts.headers["Content-Type"] = "application/json";
-      opts.body = JSON.stringify({
-        name: "Demo Product " + Math.random().toString(36).slice(2, 6),
-        description: "Created from the Try button on the landing page.",
-        price: 199,
-        categoryId: S.cats[0]._id
-      });
-    }
+    var authHeader = "";
+    if (S.token && (route.auth || route.admin)) { authHeader = "Bearer " + S.token; opts.headers.Authorization = authHeader; }
+    var req = reqLine(route.m, path, authHeader, opts.body);
     btn.disabled = true;
     btn.textContent = t("sending");
-    resBox.textContent = "";
-    var req = reqLine(row.m, url, opts.body);
-    call(url, opts).then(function (r) {
+    call(path, opts).then(function (r) {
       showResult(resBox, r, req);
-      if (row.m !== "GET") loadAll();
+      var parsed = parseOrNull(r.text);
+      if (parsed && (parsed.accessToken || parsed.user)) applyAuth(parsed);
+      if (route.m !== "GET" && r.ok) loadAll();
     }).catch(function () {
       resBox.textContent = "";
       resBox.appendChild(h("p", "err", t("loadErr")));
@@ -691,59 +744,45 @@ footer { margin-top: 54px; padding-top: 18px; border-top: 1px solid var(--line);
     var box = document.getElementById("groups");
     box.textContent = "";
     for (var g = 0; g < GROUPS.length; g++) {
+      var name = GROUPS[g];
       var grp = h("div", "grp");
-      var head = h("h3", null, areaName(GROUPS[g].area));
-      grp.appendChild(head);
-      for (var i = 0; i < GROUPS[g].rows.length; i++) {
-        var row = GROUPS[g].rows[i];
+      grp.appendChild(h("h3", null, areaName(name)));
+      for (var i = 0; i < ROUTES.length; i++) {
+        var route = ROUTES[i];
+        if (route.g !== name) continue;
         var ep = h("div", "ep");
         var line = h("div", "ep-head");
-        line.appendChild(h("span", methodCls(row.m), row.m));
-        line.appendChild(h("code", "path", row.p));
+        line.appendChild(h("span", methodCls(route.m), route.m));
+        line.appendChild(h("code", "path", route.p));
+        if (route.admin) line.appendChild(h("span", "badge admin", t("adminOnly")));
+        else if (route.auth) line.appendChild(h("span", "badge lock", t("needsToken")));
+        if (route.sim) line.appendChild(h("span", "badge sim", t("simulated")));
         var resBox = h("div", "res");
-        if (row.demo) {
-          var btn = h("button", "btn try", t("tryBtn"));
-          btn.type = "button";
-          (function (rw, bt, rb) {
-            bt.onclick = function () { runTry(rw, bt, rb); };
-          })(row, btn, resBox);
-          line.appendChild(btn);
-        } else {
-          line.appendChild(h("span", "tag", t("notInDemo")));
-        }
+        var actions = h("div", "ep-actions");
+        var ta = null;
         ep.appendChild(line);
-        var d = D[LANG].desc[row.d];
-        if (d) ep.appendChild(h("p", "ep-desc", d));
+        ep.appendChild(h("p", "ep-desc", route.d[LANG === "ar" ? 0 : 1]));
+        if (route.body) {
+          var editWrap = h("div", "body-edit");
+          editWrap.hidden = true;
+          ta = h("textarea", null, JSON.stringify(route.body, null, 2));
+          ta.setAttribute("dir", "ltr");
+          ta.setAttribute("spellcheck", "false");
+          editWrap.appendChild(ta);
+          var editBtn = h("button", "btn ghost", t("requestBtn"));
+          editBtn.type = "button";
+          editBtn.onclick = function (w) { return function () { w.hidden = !w.hidden; }; }(editWrap);
+          actions.appendChild(editBtn);
+          ep.appendChild(editWrap);
+        }
         ep.appendChild(resBox);
+        var btn = h("button", "btn try", t("tryBtn"));
+        btn.type = "button";
+        btn.onclick = function (rw, bt, rb, tx) { return function () { runTry(rw, bt, rb, tx); }; }(route, btn, resBox, ta);
+        actions.appendChild(btn);
+        line.appendChild(actions);
         grp.appendChild(ep);
       }
-      box.appendChild(grp);
-    }
-  }
-
-  function renderRest() {
-    var box = document.getElementById("rest");
-    box.textContent = "";
-    for (var g = 0; g < REST.length; g++) {
-      var grp = h("div", "grp");
-      var head = h("h3", null, areaName(REST[g].area));
-      head.appendChild(h("span", "tag", t("needsDb")));
-      grp.appendChild(head);
-      var table = h("table", "rtable");
-      var tbody = document.createElement("tbody");
-      for (var i = 0; i < REST[g].rows.length; i++) {
-        var tr = document.createElement("tr");
-        var td1 = document.createElement("td");
-        td1.appendChild(h("span", methodCls(REST[g].rows[i][0]), REST[g].rows[i][0]));
-        var td2 = document.createElement("td");
-        td2.appendChild(h("code", null, REST[g].rows[i][1]));
-        var td3 = document.createElement("td");
-        td3.appendChild(h("span", null, t("notInDemo")));
-        tr.appendChild(td1); tr.appendChild(td2); tr.appendChild(td3);
-        tbody.appendChild(tr);
-      }
-      table.appendChild(tbody);
-      grp.appendChild(table);
       box.appendChild(grp);
     }
   }
@@ -753,16 +792,35 @@ footer { margin-top: 54px; padding-top: 18px; border-top: 1px solid var(--line);
     renderChips();
     renderGrid();
     fillSelect();
+    renderSession();
   }
 
   function loadAll() {
-    return Promise.all([call("/health"), call("/api/categories"), call("/api/products")]).then(function (res) {
-      var hl = parseOrNull(res[0].text), ca = parseOrNull(res[1].text), pr = parseOrNull(res[2].text);
+    var jobs = [call("/health"), call("/api/categories"), call("/api/products"), call("/api/reviews")];
+    if (S.token) {
+      jobs.push(call("/api/auth/profile", { headers: { Authorization: "Bearer " + S.token } }));
+      jobs.push(call(S.me && S.me.role === "admin" ? "/api/orders/all" : "/api/orders", { headers: { Authorization: "Bearer " + S.token } }));
+      if (S.me && S.me.role === "admin") jobs.push(call("/api/users", { headers: { Authorization: "Bearer " + S.token } }));
+    }
+    return Promise.all(jobs).then(function (res) {
+      var hl = parseOrNull(res[0].text), ca = parseOrNull(res[1].text), pr = parseOrNull(res[2].text), rv = parseOrNull(res[3].text);
       if (!hl || !ca || !pr) throw new Error("bad response");
       S.health = hl;
       S.cats = ca.data || [];
       S.prods = pr.data || [];
+      S.reviews = (rv && rv.data) || [];
       S.err = null;
+      var idx = 4;
+      if (S.token) {
+        var prof = parseOrNull(res[idx].text); idx++;
+        if (prof && prof.user) S.me = prof.user;
+        var od = parseOrNull(res[idx].text); idx++;
+        S.orders = (od && od.data) || [];
+        if (S.me && S.me.role === "admin") {
+          var us = parseOrNull(res[idx].text);
+          S.users = (us && us.data) || [];
+        }
+      }
       renderAll();
     }).catch(function () {
       S.err = true;
@@ -827,7 +885,6 @@ footer { margin-top: 54px; padding-top: 18px; border-top: 1px solid var(--line);
     document.getElementById("h-prod").textContent = "";
     setNote();
     renderGroups();
-    renderRest();
     renderAll();
   }
 
