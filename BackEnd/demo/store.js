@@ -7,15 +7,14 @@
  * when the module loads, and anything written to it lives only as long as the
  * function instance.
  */
+import { AsyncLocalStorage } from "node:async_hooks";
+import { randomBytes } from "node:crypto";
 import { hashPassword } from "./auth.js";
 
-let counter = 0;
-const newId = () => {
-  counter += 1;
-  const stamp = Math.floor(Date.now() / 1000).toString(16).padStart(8, "0");
-  const rest = (counter + Math.floor(Math.random() * 1e6)).toString(16).padStart(16, "0").slice(-16);
-  return stamp + rest;
-};
+const newId = () => randomBytes(12).toString("hex");
+const demoAdminHash = hashPassword("Admin123!");
+const demoBuyerHash = hashPassword("User1234!");
+const state = new AsyncLocalStorage();
 
 const slugify = (value) =>
   String(value).toLowerCase().trim().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
@@ -49,6 +48,7 @@ const seedProducts = [
   ["Water Bottle", "Sports", 150, "750ml insulated stainless steel bottle, keeps drinks cold for 24 hours.", 40],
 ];
 
+export function createStore() {
 const categories = [];
 const products = [];
 const users = [];
@@ -86,8 +86,8 @@ for (const [name, categoryName, price, description, stock] of seedProducts) {
 users.push({
   _id: newId(),
   name: "Demo Admin",
-  email: "admin@borobazar.dev",
-  password: hashPassword("Admin123!"),
+  email: "admin@borobazar.example",
+  password: demoAdminHash,
   role: "admin",
   phone: "+201000000001",
   verified: true,
@@ -99,7 +99,7 @@ users.push({
   _id: newId(),
   name: "Sara Hassan",
   email: "sara@example.com",
-  password: hashPassword("User1234!"),
+  password: demoBuyerHash,
   role: "user",
   phone: "+201000000002",
   verified: true,
@@ -208,7 +208,7 @@ const publicOrder = (o) => {
 
 /* ------------------------------------------------------------------- store -- */
 
-export const store = {
+return {
   seededAt: now(),
   counts: () => ({
     categories: categories.length,
@@ -223,6 +223,7 @@ export const store = {
   findCategory: (id) => categories.find((c) => c._id === id) || null,
 
   createCategory: ({ name, image } = {}) => {
+    if (categories.length >= 64) return fail(409, "Demo category limit reached");
     const trimmed = String(name || "").trim();
     if (!trimmed) return fail(400, "Category name is required!");
     if (categories.some((c) => c.name.toLowerCase() === trimmed.toLowerCase())) {
@@ -284,6 +285,7 @@ export const store = {
   },
 
   createProduct: ({ name, description, price, categoryId, stock, image } = {}) => {
+    if (products.length >= 100) return fail(409, "Demo product limit reached");
     if (!name || !description || price === undefined || !categoryId) {
       return fail(400, "Please provide all required fields (name, description, price, categoryId)");
     }
@@ -344,7 +346,14 @@ export const store = {
   rawUser: (id) => users.find((u) => u._id === id) || null,
 
   createUser: ({ name, email, password, role, phone } = {}) => {
-    if (!name || !email || !password) return fail(400, "name, email and password are required");
+    if (users.length >= 32) return fail(409, "Demo user limit reached");
+    email = String(email ?? "").trim().toLowerCase();
+    if (!/^[a-z0-9._+-]+@(?:example\.(?:com|org|net)|[a-z0-9.-]+\.example)$/.test(email)) {
+      return fail(400, "Use a synthetic address ending in @example.com or .example");
+    }
+    if (typeof name !== "string" || !name.trim() || name.length > 80 || typeof password !== "string" || password.length < 6 || password.length > 128) {
+      return fail(400, "A display name and a disposable demo password (6-128 characters) are required");
+    }
     if (users.some((u) => u.email.toLowerCase() === String(email).toLowerCase())) {
       return fail(409, "An account with this email already exists");
     }
@@ -385,7 +394,7 @@ export const store = {
   },
 
   markVerified: (email) => {
-    const user = store.findUserByEmail(email);
+    const user = users.find(u => u.email === String(email).trim().toLowerCase());
     if (!user) return fail(404, "User not found");
     user.verified = true;
     user.updatedAt = now();
@@ -414,6 +423,7 @@ export const store = {
   },
 
   createReview: ({ rating, comment, reviewerName, productId } = {}) => {
+    if (reviews.length >= 100) return fail(409, "Demo review limit reached");
     if (rating === undefined || !comment || !productId) {
       return fail(400, "rating, comment and productId are required");
     }
@@ -456,6 +466,7 @@ export const store = {
   },
 
   createOrder: ({ orderItems, shippingAddress, paymentMethod } = {}, user) => {
+    if (orders.length >= 100) return fail(409, "Demo order limit reached");
     if (!Array.isArray(orderItems) || orderItems.length === 0) {
       return fail(400, "orderItems is required and cannot be empty");
     }
@@ -501,3 +512,8 @@ export const store = {
     id: "demo-upload-" + newId(),
   }),
 };
+}
+
+const fixtureStore = createStore();
+export const withStore = (sessionStore, callback) => state.run(sessionStore, callback);
+export const store = new Proxy({}, { get: (_, key) => (state.getStore() ?? fixtureStore)[key] });

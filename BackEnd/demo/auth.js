@@ -9,7 +9,7 @@
  */
 import crypto from "node:crypto";
 
-const SECRET = process.env.DEMO_JWT_SECRET || "borobazar-demo-secret-not-for-production";
+const SECRET = crypto.randomBytes(32);
 const ACCESS_TTL = 60 * 60; // 1 hour
 const REFRESH_TTL = 60 * 60 * 24 * 7;
 
@@ -67,10 +67,10 @@ export const cookieOptions = (maxAgeSeconds) => ({
   maxAge: maxAgeSeconds * 1000,
 });
 
-const readCookie = (req, name) => {
+export const readCookie = (req, name) => {
   const raw = req.headers.cookie || "";
   const found = raw.split(";").map((part) => part.trim()).find((part) => part.startsWith(name + "="));
-  return found ? decodeURIComponent(found.slice(name.length + 1)) : "";
+  try { return found ? decodeURIComponent(found.slice(name.length + 1)) : ""; } catch { return ""; }
 };
 
 const bearer = (req) => {

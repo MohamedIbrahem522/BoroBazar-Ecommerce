@@ -8,10 +8,11 @@
  */
 import express from "express";
 import crypto from "node:crypto";
-import { store } from "./store.js";
+import { store, createStore, withStore } from "./store.js";
 import { landingPage } from "../views/landing.js";
 import {
   verifyPassword,
+  readCookie,
   issueTokens,
   verifyToken,
   protect,
@@ -24,8 +25,33 @@ import {
 
 const app = express();
 
-app.use(express.json({ limit: "200kb" }));
-app.use(express.urlencoded({ extended: true, limit: "200kb" }));
+app.use(express.json({ limit: "20kb" }));
+app.use(express.urlencoded({ extended: true, limit: "20kb" }));
+
+// A browser gets its own disposable workspace; demo accounts cannot see another
+// visitor's records. Expire inactive workspaces and bound memory per instance.
+const sessions = new Map();
+const sessionAge = 15 * 60 * 1000;
+app.use((req, res, next) => {
+  if (req.path !== "/health" && !req.path.startsWith("/api/")) return next();
+  if (!["GET", "HEAD", "OPTIONS"].includes(req.method) && req.get("sec-fetch-site") === "cross-site") {
+    return res.status(403).json({ success: false, message: "Cross-site writes are not allowed" });
+  }
+  const time = Date.now();
+  const key = readCookie(req, "boroSandbox");
+  let workspace = sessions.get(key);
+  if (!workspace || time - workspace.usedAt > sessionAge) {
+    for (const [id, value] of sessions) if (time - value.usedAt > sessionAge) sessions.delete(id);
+    if (sessions.size >= 48) sessions.delete(sessions.keys().next().value);
+    const id = crypto.randomBytes(24).toString("base64url");
+    workspace = { store: createStore(), usedAt: time };
+    sessions.set(id, workspace);
+    res.cookie("boroSandbox", id, { httpOnly: true, sameSite: "lax", path: "/", secure: process.env.NODE_ENV === "production", maxAge: 60 * 60 * 1000 });
+  }
+  workspace.usedAt = time;
+  res.set("Cache-Control", "no-store");
+  return withStore(workspace.store, next);
+});
 
 const require_ = protect(store);
 const fail = (res, result) => res.status(result.error.status).json({ success: false, message: result.error.message });
@@ -83,8 +109,7 @@ router.post("/login", (req, res) => {
 
 router.post("/refresh-token", (req, res) => {
   const body = req.body || {};
-  const raw = String(body.refreshToken || req.headers.cookie || "");
-  const value = raw.includes("refreshToken=") ? decodeURIComponent(raw.split("refreshToken=")[1].split(";")[0]) : raw;
+  const value = body.refreshToken || readCookie(req, "refreshToken");
   const claims = verifyToken(value);
   if (!claims || claims.type !== "refresh") {
     return res.status(401).json({ success: false, message: "Invalid refresh token" });
@@ -102,7 +127,7 @@ router.post("/forgot-password", (req, res) => {
   if (!found) return res.status(404).json({ success: false, message: "User not found" });
   const otp = code();
   store.setOtp(email, otp, "reset-password");
-  res.status(200).json({ success: true, message: "A reset code was sent to the email address.", demoOtp: otp });
+  res.status(200).json({ success: true, message: "No email was sent. Use this simulated reset code.", demoOtp: otp });
 });
 
 router.post("/verify-otp", (req, res) => {
@@ -117,7 +142,7 @@ router.post("/verify-otp", (req, res) => {
 router.post("/reset-password", (req, res) => {
   const { email, otp, password } = req.body || {};
   const saved = store.readOtp(email);
-  if (!saved || saved.purpose !== "reset-password") {
+  if (!saved || saved.expiresAt < Date.now() || saved.purpose !== "reset-password") {
     return res.status(400).json({ success: false, message: "No reset was requested for this email" });
   }
   if (String(otp) !== saved.code) return res.status(400).json({ success: false, message: "Invalid code" });
@@ -132,7 +157,7 @@ router.post("/reset-password", (req, res) => {
 router.post("/verify-email", (req, res) => {
   const { email, otp } = req.body || {};
   const saved = store.readOtp(email);
-  if (!saved || saved.purpose !== "verify-email") {
+  if (!saved || saved.expiresAt < Date.now() || saved.purpose !== "verify-email") {
     return res.status(400).json({ success: false, message: "No verification was requested for this email" });
   }
   if (String(otp) !== saved.code) return res.status(400).json({ success: false, message: "Invalid code" });
@@ -143,21 +168,17 @@ router.post("/verify-email", (req, res) => {
 });
 
 router.post("/google", (req, res) => {
-  const body = req.body || {};
-  const email = String(body.email || "google.user@example.com").toLowerCase();
-  const name = String(body.name || "Google User");
-  let found = store.findUserByEmail(email);
-  if (!found) {
-    const created = store.createUser({ name, email, password: crypto.randomUUID(), role: "user" });
-    if (created.error) return fail(res, created);
-    found = store.markVerified(email).user;
-  }
+  // This is deliberately not OAuth. Never accept an existing identity here.
+  const email = "google-" + crypto.randomBytes(6).toString("hex") + "@example.com";
+  const created = store.createUser({ name: "Sample Google Visitor", email, password: crypto.randomUUID() });
+  if (created.error) return fail(res, created);
+  const found = store.markVerified(email).user;
   const tokens = issueTokens(found);
   res.cookie("accessToken", tokens.accessToken, cookieOptions(ACCESS_TTL_SECONDS));
   res.status(200).json({
     success: true,
     simulated: true,
-    message: "Google sign-in is simulated here: no Google token is checked, the account is made from the email you send.",
+    message: "Google sign-in is simulated. No Google token is checked. This creates a new sample identity.",
     user: found,
     ...tokens,
   });
@@ -385,7 +406,8 @@ app.use((req, res) => {
 
 app.use((err, req, res, next) => {
   console.error("[demo]", err.message);
-  res.status(500).json({ success: false, message: "Internal Server Error" });
+  const status = err.status === 400 || err.status === 413 ? err.status : 500;
+  res.status(status).json({ success: false, message: status === 500 ? "Internal Server Error" : "Invalid request body" });
 });
 
 export default app;
